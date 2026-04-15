@@ -104,7 +104,8 @@ if this_dir:sub(-1) ~= "/" and this_dir:sub(-1) ~= "\\" then
 	this_dir = this_dir .. sep
 end
 
-local upstream = this_dir .. ".." .. sep .. "pokemon-access" .. sep
+-- Upstream game scripts live in this repo under ./pokemon-access/ (self-contained).
+local upstream = this_dir .. "pokemon-access" .. sep
 local stubs_dir = this_dir .. "stubs" .. sep
 
 local stub_names = { "tolk", "win-controls", "crc32", "encoding" }
@@ -122,7 +123,7 @@ end
 package.preload["ffi"] = function()
 	error(
 		"LuaJIT FFI is not available in EmuHawk. You are loading upstream FFI modules.\n"
-			.. "Use: File → Open Script → pokemon-access-bizhawk/pokemon.lua (from disk), not pokemon-access/pokemon.lua."
+			.. "Use: File → Open Script → pokemon-access-bizhawk/pokemon.lua (from disk), not a bare pokemon-access/pokemon.lua path outside this folder."
 	)
 end
 

@@ -1,10 +1,10 @@
-# BizHawk development entry (sandbox)
+# BizHawk development entry (self-contained)
 
-Use this folder for **EmuHawk + mGBA** work so the upstream script tree under [`pokemon-access/`](../pokemon-access/) stays the VBA-rr–oriented baseline.
+This repository is **standalone**: the same Lua game tree that VBA-rr loads lives here under [`pokemon-access/`](pokemon-access/) (vendored copy). Sync or replace that folder when you pull updates from the main **pokemon-access** project.
 
 ## What to open in EmuHawk
 
-**Lua script file:** [`pokemon.lua`](pokemon.lua) in **this directory** (`pokemon-access-bizhawk/pokemon.lua`), not `pokemon-access/pokemon.lua`.
+**Lua script file:** [`pokemon.lua`](pokemon.lua) in the repo root (`pokemon-access-bizhawk/pokemon.lua` when checked out inside a monorepo).
 
 **Important:** use **File → Open Script** and pick this `pokemon.lua` on disk. If you paste the script into the console, Lua reports source `[string "main"]` (no path), so the launcher falls back to probing from EmuHawk’s **current directory** (usually `…\BizHawk-2.11-win-x64\`). It then looks for `..\pokemon-access-bizhawk\`. If your layout differs, set before running:
 
@@ -15,21 +15,20 @@ That launcher:
 1. Registers **`package.preload`** for `tolk`, `win-controls`, `crc32`, and `encoding`, each `loadfile`’d from [`stubs/`](stubs/) next to this script (EmuHawk’s **cwd is not** the script folder, so relying on `package.path` alone can still load upstream FFI files — preload fixes that). Hooks **`package.loadlib`** for `audio.dll` / `luaopen_audio` (no native DLL).
 2. Runs [`compat_bizhawk.lua`](compat_bizhawk.lua) (VBA-style `memory.getregister`, `memory.registerexec`, etc.).
 3. Replaces global **`bit`** with a small Lua 5.4 implementation so EmuHawk’s built-in `bit.*` wrappers do not **spam deprecation lines** every frame.
-4. `dofile`s the real [`../pokemon-access/pokemon.lua`](../pokemon-access/pokemon.lua).
+4. `dofile`s [`pokemon-access/pokemon.lua`](pokemon-access/pokemon.lua) from **this** repo (not a sibling folder).
 
-Upstream `pokemon-access/pokemon.lua` is **not** patched for BizHawk; only portable fixes (for example Lua 5.4 `require "a-star"`) live there.
+Portable Lua 5.4 fixes (for example `require "a-star"`) live in the vendored `pokemon-access/` tree.
 
 ## Layout
 
 | Path | Role |
 |------|------|
-| `pokemon-access-bizhawk/pokemon.lua` | EmuHawk entry |
-| `pokemon-access-bizhawk/compat_bizhawk.lua` | Host-specific shims |
-| `pokemon-access-bizhawk/stubs/*.lua` | Pure-Lua `tolk`, `win-controls`, `crc32`, `encoding`; no FFI |
+| `pokemon.lua` | EmuHawk entry |
+| `compat_bizhawk.lua` | Host-specific shims |
+| `stubs/*.lua` | Pure-Lua `tolk`, `win-controls`, `crc32`, `encoding`; no FFI |
 | `stubs/tolk.lua` (Windows) | **Default:** if `POKEMON_ACCESS_TTS_URL` is set (global or env), each line is POSTed as `payload=<urlencoded>` to that URL via **`start /B` + `%SystemRoot%\System32\curl.exe`** (non-blocking). Run a small local HTTP TTS service that accepts that form (same field name as BizHawk `comm.httpPost`). Optional: `POKEMON_ACCESS_TTS_USE_COMM = true` tries `comm.httpPost` first (blocking; EmuHawk needs `--url-post` / `--url-get`). **Legacy:** `POKEMON_ACCESS_SPEECH_POWERSHELL = true` restores PowerShell + System.Speech. `POKEMON_ACCESS_SPEECH = false` disables all voice backends (console only). `POKEMON_ACCESS_SPEECH_DEBUG = true` logs spawn lines. |
-| `pokemon-access/` | Shared game logic, unchanged by BizHawk wiring |
-
-See also [docs/bizhawk-vba-api-map.md](../docs/bizhawk-vba-api-map.md).
+| `pokemon-access/` | Vendored game logic, messages, sounds (same layout as VBA-rr upstream) |
+| `docs/` | Notes: [bizhawk-vba-api-map.md](docs/bizhawk-vba-api-map.md), [paths.md](docs/paths.md) |
 
 ## Offline TTS (Piper)
 
