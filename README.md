@@ -33,6 +33,7 @@ Lua 5.4 等可移植修补（例如 `require "a-star"`）在 vendored 的 `pokem
 
 ### 文档索引
 
+- [docs/architecture.md](docs/architecture.md) — **架构**：分层、数据流、语音平面、与参考项目对照  
 - [docs/bizhawk-vba-api-map.md](docs/bizhawk-vba-api-map.md) — VBA-rr ↔ BizHawk API 对照  
 - [docs/paths.md](docs/paths.md) — 本仓库内路径  
 - [docs/emerald-access-comparison.md](docs/emerald-access-comparison.md) — 与 **PokemonEmeraldAccess** 的对照（参照用）

@@ -21,6 +21,10 @@ This repo is **self-contained**: the VBA-rr–oriented game tree is vendored und
 
 [bizhawk-vba-api-map.md](bizhawk-vba-api-map.md)
 
+## Architecture（分层与数据流）
+
+[architecture.md](architecture.md)
+
 ## 与同类项目的对照（中文）
 
 [emerald-access-comparison.md](emerald-access-comparison.md)
