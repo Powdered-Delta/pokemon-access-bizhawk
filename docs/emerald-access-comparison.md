@@ -1,6 +1,6 @@
 # 与 PokemonEmeraldAccess 的对照说明（参照用）
 
-本文档说明本仓库（**pokemon-access-bizhawk** + vendored **pokemon-access/**）与 **PokemonEmeraldAccess** 在目标与实现上的异同，便于借鉴思路而非逐行合并代码。
+本文档说明本仓库（**pokemon-access-bizhawk** + 默认 **`data/`** 数据包，或 **`POKEMON_ACCESS_DATA_PATH`** 外部布局）与 **PokemonEmeraldAccess** 在目标与实现上的异同，便于借鉴思路而非逐行合并代码。
 
 ## 参考来源
 
@@ -13,7 +13,7 @@
 
 | 维度 | PokemonEmeraldAccess | 本仓库 |
 |------|----------------------|--------|
-| 游戏 | 以 **绿宝石** 为主，深度定制 RAM/菜单/战斗朗读 | **多代际** 脚本树（`pokemon-access/game/*`），与 VBA-rr 共用同一套逻辑 |
+| 游戏 | 以 **绿宝石** 为主，深度定制 RAM/菜单/战斗朗读 | **多代际** 脚本树（默认 `data/game/*`），布局与 nuive/pokemon-access 对照 |
 | 宿主 | BizHawk / EmuHawk（作者文档针对 2.8） | BizHawk + mGBA 等；以 **Lua 5.4 / NLua** 为约束做兼容层 |
 | 读屏/语音 | **不**在 Lua 内用 Tolk；通过 **`comm.socketServerSendBytes`** 把编码后的字节发给 **外置 exe**，由控制器驱动 **NVDA** | **`package.preload`** 替换 `tolk` 等 FFI 模块；语音可走 **HTTP + curl**（如本地 Piper 服务）或可选 PowerShell SAPI |
 

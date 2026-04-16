@@ -10,7 +10,7 @@
 |------|------|
 | **立项** | BizHawk 优先的**独立新项目**，从头搭建兼容层、桩与工具链；不是 pokemon-access 的官方 BizHawk 移植分支。 |
 | **pokemon-access 仓库** | **参考与功能对照**（地址、地图、菜单行为、多语言覆盖等），可随开发需要查阅或 diff，**不**等同于「本仓库必须长期依赖的上游产品」。 |
-| **当前 vendored `pokemon-access/`** | **过渡期 / bootstrap**：便于尽快跑通与逐项对照；长期可替换为自研核心（新目录、新模块边界），启动器改为 `dofile` 自有入口即可。 |
+| **当前默认 `data/` 数据包** | **过渡期 / bootstrap**（布局与 nuive/pokemon-access 根目录一致）；可用 `POKEMON_ACCESS_DATA_PATH` 指向外部克隆；长期可替换为自研核心，启动器改为 `dofile` 自有入口即可。 |
 
 ---
 
@@ -18,7 +18,7 @@
 
 | 原则 | 说明 |
 |------|------|
-| **游戏与无障碍业务** | 过渡期内在 vendored `pokemon-access/` 中实现（布局刻意与对照仓库一致，便于 diff）；**长期目标**为自研核心，仅保留与 BizHawk 无关的领域逻辑在本仓库自有树中。 |
+| **游戏与无障碍业务** | 过渡期内在默认 **`data/`** 数据包中实现（布局与对照仓库根一致，便于 diff）；可由 **`POKEMON_ACCESS_DATA_PATH`** 挂载外部 pokemon-access；**长期目标**为自研核心，领域逻辑迁入自有树。 |
 | **宿主相关的窄适配层** | BizHawk/NLua 差异（无 LuaJIT `ffi`、`memory.getregister` 等）集中在根目录 `pokemon.lua` 启动器与 `compat_bizhawk.lua`；未来自研核心时也应保持「宿主 API 不进业务深层」。 |
 | **可替换的无障碍后端** | 读屏/语音不绑定单一厂商：默认通过 **HTTP + 本地服务**（如 Piper）或可选 PowerShell；预留与「外置进程 + Socket」同类抽象对齐的空间。 |
 
@@ -34,7 +34,7 @@ flowchart TB
     STUBS[stubs/ 纯 Lua 模块]
   end
 
-  subgraph upstream["过渡期 vendored：pokemon-access/（可替换）"]
+  subgraph upstream["数据包：默认 data/ 或 POKEMON_ACCESS_DATA_PATH"]
     MAIN[pokemon.lua 主循环]
     GAME[game/** 各代逻辑]
     MSG[message/**]
@@ -61,8 +61,8 @@ flowchart TB
 
 - **宿主层**：仅 EmuHawk 加载 `pokemon.lua`；负责路径解析、`package.preload`、`package.loadlib` hook、`bit` 与 `unpack`/`math.pow` 等环境修补，然后 `dofile` 上游入口。  
 - **兼容层**：`compat_bizhawk.lua` 在检测到 BizHawk API（`event` / `emu` 等）且缺少 `memory.getregister` 时注入 VBA 风格别名，并固定 **System Bus** 域（与 EmeraldAccess 在入口 `memory.usememorydomain("System Bus")` 的思路一致）。  
-- **桩模块层**：`stubs/` 在 `require` 解析前拦截 `tolk`、`win-controls`、`crc32`、`encoding`，避免加载 `pokemon-access/` 内同名 FFI 实现。  
-- **游戏层**：完整 `pokemon-access/`，行为以 VBA-rr 侧为准；BizHawk 上通过兼容层满足其对 `memory` / `emu` / `event` 的调用习惯。
+- **桩模块层**：`stubs/` 在 `require` 解析前拦截 `tolk`、`win-controls`、`crc32`、`encoding`，避免加载数据包内同名 FFI 实现。  
+- **游戏层**：数据根目录（默认 `data/`）下的引擎与 `game/` 等；行为以对照仓库为准；BizHawk 上通过兼容层满足其对 `memory` / `emu` / `event` 的调用习惯。
 
 ---
 
@@ -73,14 +73,16 @@ sequenceDiagram
   participant EH as EmuHawk
   participant L as pokemon.lua
   participant C as compat_bizhawk.lua
-  participant U as pokemon-access/pokemon.lua
+  participant R as src/data_root.lua
+  participant U as DATA_ROOT/pokemon.lua
 
   EH->>L: loadfile / dofile（须来自磁盘路径）
   L->>L: 解析 this_dir、设置 package.path / preload / loadlib hook
+  L->>R: 解析 POKEMON_ACCESS_DATA_ROOT
   L->>C: loadfile + 执行
   C->>C: usememorydomain System Bus、注册 memory.* 别名与 event 钩子映射
   L->>L: 替换 bit、unpack、math.pow
-  L->>U: dofile(pokemon-access/pokemon.lua)
+  L->>U: dofile(DATA_ROOT/pokemon.lua)
   U->>U: require a-star / message / …（桩优先）
   U-->>EH: 主循环 while + emu.frameadvance 等
 ```
@@ -97,7 +99,7 @@ sequenceDiagram
 |------|------|
 | BizHawk `memory` / `emu` | 实际读写字节、寄存器；域由核心暴露（mGBA 常用 **System Bus**）。 |
 | `compat_bizhawk.lua` | `memory.readword` → `read_u16_le`、`getregister` → `emu.getregister`、`registerexec` → `event.on_bus_exec` 等。 |
-| `pokemon-access/*.lua` | 仍写 VBA 风格地址与 API 名；不感知 BizHawk 域名字符串细节。 |
+| 数据包内 `*.lua` | 仍写 VBA 风格地址与 API 名；不感知 BizHawk 域名字符串细节。 |
 
 对照 **PokemonEmeraldAccess** 的 [`Memory.lua`](https://github.com/N0N0CE/PokemonEmeraldAccess)：对方在 Lua 内再包一层按地址高位选 **EWRAM / ROM** 等域；本仓库把「与 VBA 对齐」放在 **compat**，上游保持扁平地址为主，复杂域差异在 [bizhawk-vba-api-map.md](bizhawk-vba-api-map.md) 中逐项说明。
 
@@ -147,7 +149,7 @@ flowchart LR
 
 | 维度 | nuive/pokemon-access | PokemonEmeraldAccess | 本仓库 |
 |------|----------------------|----------------------|--------|
-| 游戏范围 | 多代、多语言表 | 以绿宝石为中心 | **独立新作**；过渡期 vendored 全树便于对照，长期可换自研核心 |
+| 游戏范围 | 多代、多语言表 | 以绿宝石为中心 | **独立新作**；默认 `data/` 全树便于对照，或 `POKEMON_ACCESS_DATA_PATH` 指外部；长期可换自研核心 |
 | 宿主 | VBA-rr | BizHawk + bat 启动控制器 | BizHawk |
 | FFI / Tolk | 宿主 DLL + LuaJIT ffi | 无（语音外置） | preload 桩屏蔽 ffi |
 | 语音通道 | Tolk 等 | Socket + exe + NVDA | HTTP+curl / 可选 PS |
@@ -164,7 +166,8 @@ flowchart LR
 | `pokemon.lua` | 启动 / 环境 / 安全加载顺序 |
 | `compat_bizhawk.lua` | 宿主 API 适配（内存、事件、可选输入） |
 | `stubs/` | 无障碍与工具链桩（无 FFI） |
-| `pokemon-access/` | 领域层（**过渡期**：与对照仓库同布局，便于 diff；长期可迁出自有 `src/` 等） |
+| `data/` | 领域数据与过渡期引擎（与对照仓库根布局一致；可外部覆盖） |
+| `src/` | 宿主侧迁出逻辑（`data_root.lua` 等；未来可放 `main.lua`） |
 | `scripts/piper_tts_server.py` | 基础设施：可选语音服务 |
 | `docs/` | 架构、API 映射、路径、对照说明 |
 
@@ -175,7 +178,7 @@ flowchart LR
 **便于扩展**
 
 - 新语音后端：实现与 `stubs/tolk.lua` 相同的 `payload` 契约，或扩展桩内分支。  
-- 单游戏强化（如绿宝石）：可在 **不修改** `pokemon-access` 的前提下增加 BizHawk 专用 `dofile` 小模块；或 fork 后只改 `game/emerald` 等子树。  
+- 单游戏强化（如绿宝石）：可在 **不修改** 默认 bundle 的前提下，用 `POKEMON_ACCESS_DATA_PATH` 指向 fork；或在 `data/game/emerald` 等子树中迭代。  
 - 键位映射：集中在 compat 或独立 `input_compat.lua`（尚未单独拆文件）。
 
 **已知边界**

@@ -1,8 +1,8 @@
 # VBA-rr Lua → BizHawk Lua mapping (Pokémon Access port)
 
-Sources: calls under vendored [`pokemon-access/`](../pokemon-access) in this bundle. BizHawk Lua / C# implementation lives in upstream [TASEmulators/BizHawk](https://github.com/TASEmulators/BizHawk) (for example `src/BizHawk.Client.Common/lua`, `Api/Classes/MemoryApi.cs`, and mGBA under `BizHawk.Emulation.Cores`).
+Sources: calls under the data pack (default [`data/`](../data); override with `POKEMON_ACCESS_DATA_PATH`). BizHawk Lua / C# implementation lives in upstream [TASEmulators/BizHawk](https://github.com/TASEmulators/BizHawk) (for example `src/BizHawk.Client.Common/lua`, `Api/Classes/MemoryApi.cs`, and mGBA under `BizHawk.Emulation.Cores`).
 
-In EmuHawk, open **[`pokemon.lua`](../pokemon.lua)** from this repo root (not a sibling-only `pokemon-access/pokemon.lua` without the launcher). That entry runs [`compat_bizhawk.lua`](../compat_bizhawk.lua), then `dofile`s [`pokemon-access/pokemon.lua`](../pokemon-access/pokemon.lua). Shims apply when BizHawk-style APIs exist and `memory.getregister` is missing (VBA-rr exposes registers on `memory`; BizHawk uses `emu`).
+In EmuHawk, open **[`pokemon.lua`](../pokemon.lua)** from this repo root (not a bare `data/pokemon.lua` without the launcher). That entry runs [`compat_bizhawk.lua`](../compat_bizhawk.lua), then `dofile`s [`data/pokemon.lua`](../data/pokemon.lua) (or the engine inside `POKEMON_ACCESS_DATA_PATH`). Shims apply when BizHawk-style APIs exist and `memory.getregister` is missing (VBA-rr exposes registers on `memory`; BizHawk uses `emu`).
 
 ## Memory reads / writes
 
@@ -12,8 +12,8 @@ In EmuHawk, open **[`pokemon.lua`](../pokemon.lua)** from this repo root (not a 
 | `memory.readword(addr)` | `memory.read_u16_le(addr)` | Little-endian unsigned 16-bit. |
 | `memory.readword` signed expectations | Prefer `memory.read_s16_le(addr)` if a game script relies on sign | Pokémon Access GBA paths mostly use unsigned `readword`. |
 | `memory.readdword(addr)` | `memory.read_u32_le(addr)` | |
-| `memory.readdwordsigned(addr)` | `memory.read_s32_le(addr)` | Used in [`gba.lua`](../pokemon-access/gba.lua) for map connection offsets. |
-| `memory.readbytesigned(addr)` | `memory.read_s8(addr)` | Used in [`game/common/rse.lua`](../pokemon-access/game/common/rse.lua). |
+| `memory.readdwordsigned(addr)` | `memory.read_s32_le(addr)` | Used in [`gba.lua`](../data/gba.lua) for map connection offsets. |
+| `memory.readbytesigned(addr)` | `memory.read_s8(addr)` | Used in [`game/common/rse.lua`](../data/game/common/rse.lua). |
 | `memory.readbyteunsigned(addr)` | `memory.read_u8(addr)` | GB / common scripts. |
 | `memory.readbyterange(addr, len)` | `memory.read_bytes_as_array(addr, len)` when available | VBA supplies **1-based** tables; BizHawk `read_bytes_as_array` is **1-based**. Deprecated `readbyterange` returns **0-based**; compat normalizes. |
 | `memory.gbromreadbyte(addr)` | `memory.readbyte(addr, "ROM")` | GBHawk exposes domain `"ROM"` ([`GBHawk.IMemoryDomains.cs`](https://github.com/TASEmulators/BizHawk/blob/master/src/BizHawk.Emulation.Cores/Consoles/Nintendo/GBHawk/GBHawk.IMemoryDomains.cs)). |
@@ -32,8 +32,8 @@ In EmuHawk, open **[`pokemon.lua`](../pokemon.lua)** from this repo root (not a 
 | VBA-rr | BizHawk | Notes |
 |--------|---------|--------|
 | `memory.registerexec(addr, func)` | `event.on_bus_exec(function(a,v,f) func() end, addr, name, "System Bus")` | Returns a GUID string; compat stores it per `addr` for unregister. |
-| `memory.registerexec(addr, nil)` | `event.unregisterbyid(guid)` | Pokémon Access clears hooks by address in [`pokemon.lua`](../pokemon-access/pokemon.lua) (`init_script`). |
-| `memory.registerwrite(addr, func)` | `event.on_bus_write(function(a,v,f) func() end, addr, name, "System Bus")` | Only used for DMA in [`gba.lua`](../pokemon-access/gba.lua) (`0x40000DC`). |
+| `memory.registerexec(addr, nil)` | `event.unregisterbyid(guid)` | Pokémon Access clears hooks by address in [`pokemon.lua`](../data/pokemon.lua) (`init_script`). |
+| `memory.registerwrite(addr, func)` | `event.on_bus_write(function(a,v,f) func() end, addr, name, "System Bus")` | Only used for DMA in [`gba.lua`](../data/gba.lua) (`0x40000DC`). |
 
 mGBA exposes memory callback scope **`"System Bus"`** only ([`MGBAMemoryCallbackSystem.cs`](https://github.com/TASEmulators/BizHawk/blob/master/src/BizHawk.Emulation.Cores/Consoles/Nintendo/GBA/MGBAMemoryCallbackSystem.cs)).
 
@@ -44,8 +44,8 @@ mGBA exposes memory callback scope **`"System Bus"`** only ([`MGBAMemoryCallback
 | VBA-rr | BizHawk | Notes |
 |--------|---------|--------|
 | `emu.frameadvance()` | `emu.frameadvance()` | Same name. |
-| `emu.platform()` → `0` GBA, `1` GB | `emu.getsystemid()` → `"GBA"`, `"GB"`, `"GBC"` | compat defines `emu.platform()` with this mapping for [`get_device()`](../pokemon-access/pokemon.lua). |
-| `input.read()` → table of keys / booleans | `input.get()` | Key **names and modifiers** differ between hosts; [`handle_user_actions()`](../pokemon-access/pokemon.lua) expects entries like `"shift"`. compat forwards `get()` and nils `xmouse` / `ymouse`; **full keyboard parity is follow-up work** (map BizHawk names to VBA names or change `commands` keys). |
+| `emu.platform()` → `0` GBA, `1` GB | `emu.getsystemid()` → `"GBA"`, `"GB"`, `"GBC"` | compat defines `emu.platform()` with this mapping for [`get_device()`](../data/pokemon.lua). |
+| `input.read()` → table of keys / booleans | `input.get()` | Key **names and modifiers** differ between hosts; [`handle_user_actions()`](../data/pokemon.lua) expects entries like `"shift"`. compat forwards `get()` and nils `xmouse` / `ymouse`; **full keyboard parity is follow-up work** (map BizHawk names to VBA names or change `commands` keys). |
 
 ## FFI / native DLLs (BizHawk)
 
@@ -57,11 +57,11 @@ Screen reader, native dialogs, and WAV playback from `audio.dll` are degraded or
 
 VBA-rr originals (unchanged upstream):
 
-- [`tolk.lua`](../pokemon-access/tolk.lua) (Tolk + FFI)
-- [`win-controls.lua`](../pokemon-access/win-controls.lua)
-- [`crc32.lua`](../pokemon-access/crc32.lua) (DLL + FFI)
-- [`encoding.lua`](../pokemon-access/encoding.lua) (kernel32 string APIs)
+- [`tolk.lua`](../data/tolk.lua) (Tolk + FFI)
+- [`win-controls.lua`](../data/win-controls.lua)
+- [`crc32.lua`](../data/crc32.lua) (DLL + FFI)
+- [`encoding.lua`](../data/encoding.lua) (kernel32 string APIs)
 
 ## Large ROM reads
 
-[`gba.lua`](../pokemon-access/gba.lua) uses `memory.readbyterange(0x8000000, 0x2000000)` for checksum-style ROM reads. BizHawk may be slower or domain-specific; validate on mGBA + **System Bus** / **ROM** domain and adjust if needed.
+[`gba.lua`](../data/gba.lua) uses `memory.readbyterange(0x8000000, 0x2000000)` for checksum-style ROM reads. BizHawk may be slower or domain-specific; validate on mGBA + **System Bus** / **ROM** domain and adjust if needed.

@@ -104,8 +104,12 @@ if this_dir:sub(-1) ~= "/" and this_dir:sub(-1) ~= "\\" then
 	this_dir = this_dir .. sep
 end
 
--- Upstream game scripts live in this repo under ./pokemon-access/ (self-contained).
-local upstream = this_dir .. "pokemon-access" .. sep
+-- Game data pack (pokemon-access-style layout): default ./data/; override with POKEMON_ACCESS_DATA_PATH.
+_G.POKEMON_ACCESS_BUNDLE_ROOT = this_dir
+local get_data_root = assert(loadfile(this_dir .. "src" .. sep .. "data_root.lua"))
+local data_root = get_data_root()
+_G.POKEMON_ACCESS_DATA_ROOT = data_root
+
 local stubs_dir = this_dir .. "stubs" .. sep
 
 local stub_names = { "tolk", "win-controls", "crc32", "encoding" }
@@ -123,7 +127,7 @@ end
 package.preload["ffi"] = function()
 	error(
 		"LuaJIT FFI is not available in EmuHawk. You are loading upstream FFI modules.\n"
-			.. "Use: File → Open Script → pokemon-access-bizhawk/pokemon.lua (from disk), not a bare pokemon-access/pokemon.lua path outside this folder."
+			.. "Use: File → Open Script → pokemon.lua from this bundle (from disk)."
 	)
 end
 
@@ -150,7 +154,7 @@ do
 	end
 end
 
-package.path = upstream .. "?.lua;" .. package.path
+package.path = data_root .. "?.lua;" .. package.path
 
 local compat = loadfile(this_dir .. "compat_bizhawk.lua")
 if compat then
@@ -207,4 +211,4 @@ if math and rawget(math, "pow") == nil then
 	end
 end
 
-dofile(upstream .. "pokemon.lua")
+dofile(data_root .. "pokemon.lua")

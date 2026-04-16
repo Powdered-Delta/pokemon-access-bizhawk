@@ -1,6 +1,6 @@
 # Repository paths (BizHawk bundle)
 
-This repo is **self-contained**: the VBA-rr–oriented game tree is vendored under `pokemon-access/`, next to the EmuHawk launcher and BizHawk-only shims.
+This repo is **self-contained**: the game data pack (same root layout as nuive/pokemon-access) lives under `data/` by default; optional **`POKEMON_ACCESS_DATA_PATH`** can point to an external clone. BizHawk-only shims live next to the launcher.
 
 ## Layout
 
@@ -9,11 +9,12 @@ This repo is **self-contained**: the VBA-rr–oriented game tree is vendored und
 | EmuHawk entry | [`../pokemon.lua`](../pokemon.lua) |
 | BizHawk compat | [`../compat_bizhawk.lua`](../compat_bizhawk.lua) |
 | Stubs (no FFI) | [`../stubs/`](../stubs/) |
-| Main game Lua | [`../pokemon-access/pokemon.lua`](../pokemon-access/pokemon.lua) |
-| Optional capture wrapper | [`../pokemon-access/pokemon-capture.lua`](../pokemon-access/pokemon-capture.lua) |
-| Per-game logic | [`../pokemon-access/game/`](../pokemon-access/game/) |
-| Strings (i18n) | [`../pokemon-access/message/`](../pokemon-access/message/) |
-| WAV assets | [`../pokemon-access/sounds/`](../pokemon-access/sounds/) |
+| Data root resolver | [`../src/data_root.lua`](../src/data_root.lua) |
+| Main game Lua | [`../data/pokemon.lua`](../data/pokemon.lua) |
+| Optional capture wrapper | [`../data/pokemon-capture.lua`](../data/pokemon-capture.lua) |
+| Per-game logic | [`../data/game/`](../data/game/) |
+| Strings (i18n) | [`../data/message/`](../data/message/) |
+| WAV assets | [`../data/sounds/`](../data/sounds/) |
 
 **VBA-rr:** use the canonical **pokemon-access** project and open `pokemon-access/pokemon.lua` from that tree (no `compat_bizhawk.lua`).
 
