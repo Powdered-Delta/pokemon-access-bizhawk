@@ -1,55 +1,78 @@
-# BizHawk development entry (self-contained)
+# BizHawk 入口（自包含 bundle）
 
-This repository is **standalone**: the same Lua game tree that VBA-rr loads lives here under [`pokemon-access/`](pokemon-access/) (vendored copy). Sync or replace that folder when you pull updates from the main **pokemon-access** project.
+本仓库可**独立使用**：与 VBA-rr 相同的那套游戏 Lua 与资源在目录 [`pokemon-access/`](pokemon-access/) 中（vendored）。若主项目 [pokemon-access](https://github.com/nuive/pokemon-access) 有更新，可将该目录同步或按需合并。
 
-## What to open in EmuHawk
+## 在 EmuHawk 里打开什么
 
-**Lua script file:** [`pokemon.lua`](pokemon.lua) in the repo root (`pokemon-access-bizhawk/pokemon.lua` when checked out inside a monorepo).
+**Lua 脚本：** 仓库根目录的 [`pokemon.lua`](pokemon.lua)。
 
-**Important:** use **File → Open Script** and pick this `pokemon.lua` on disk. If you paste the script into the console, Lua reports source `[string "main"]` (no path), so the launcher falls back to probing from EmuHawk’s **current directory** (usually `…\BizHawk-2.11-win-x64\`). It then looks for `..\pokemon-access-bizhawk\`. If your layout differs, set before running:
+**务必**使用 **文件 → 打开脚本**，在磁盘上选中本文件。若把脚本粘贴进控制台，Lua 会认为来源是 `[string "main"]`（无路径），启动器会退回到从 EmuHawk **当前工作目录**（常见为 `…\BizHawk-2.11-win-x64\`）向上探测 `..\pokemon-access-bizhawk\`。若目录布局不同，可在运行前设置：
 
-`POKEMON_ACCESS_BIZHAWK_ROOT = [[D:\path\to\pokemon-access-bizhawk]]` (with or without trailing `\`).
+`POKEMON_ACCESS_BIZHAWK_ROOT = [[D:\你的路径\pokemon-access-bizhawk]]`（末尾可有可无 `\`）。
 
-That launcher:
+## 启动器做了什么
 
-1. Registers **`package.preload`** for `tolk`, `win-controls`, `crc32`, and `encoding`, each `loadfile`’d from [`stubs/`](stubs/) next to this script (EmuHawk’s **cwd is not** the script folder, so relying on `package.path` alone can still load upstream FFI files — preload fixes that). Hooks **`package.loadlib`** for `audio.dll` / `luaopen_audio` (no native DLL).
-2. Runs [`compat_bizhawk.lua`](compat_bizhawk.lua) (VBA-style `memory.getregister`, `memory.registerexec`, etc.).
-3. Replaces global **`bit`** with a small Lua 5.4 implementation so EmuHawk’s built-in `bit.*` wrappers do not **spam deprecation lines** every frame.
-4. `dofile`s [`pokemon-access/pokemon.lua`](pokemon-access/pokemon.lua) from **this** repo (not a sibling folder).
+1. 为 **`tolk`、`win-controls`、`crc32`、`encoding`** 注册 **`package.preload`**，从旁路 [`stubs/`](stubs/) 用 `loadfile` 加载（EmuHawk 的 cwd 往往不是脚本目录，仅靠 `package.path` 仍可能加载到上游 FFI 文件，preload 可避免）。并 hook **`package.loadlib`**，对 `audio.dll` / `luaopen_audio` 提供空实现，避免依赖本机 DLL。
+2. 执行 [`compat_bizhawk.lua`](compat_bizhawk.lua)，映射 VBA 风格的 `memory.getregister`、`memory.registerexec` 等。
+3. 用一小段 Lua 5.4 实现覆盖全局 **`bit`**，避免 EmuHawk 内置 `bit.*` 每帧刷弃用警告。
+4. **`dofile`** 本仓库内的 [`pokemon-access/pokemon.lua`](pokemon-access/pokemon.lua)（不再依赖上一级的兄弟目录）。
 
-Portable Lua 5.4 fixes (for example `require "a-star"`) live in the vendored `pokemon-access/` tree.
+Lua 5.4 等可移植修补（例如 `require "a-star"`）在 vendored 的 `pokemon-access/` 树中。
 
-## Layout
+## 目录说明
 
-| Path | Role |
+| 路径 | 作用 |
 |------|------|
-| `pokemon.lua` | EmuHawk entry |
-| `compat_bizhawk.lua` | Host-specific shims |
-| `stubs/*.lua` | Pure-Lua `tolk`, `win-controls`, `crc32`, `encoding`; no FFI |
-| `stubs/tolk.lua` (Windows) | **Default:** if `POKEMON_ACCESS_TTS_URL` is set (global or env), each line is POSTed as `payload=<urlencoded>` to that URL via **`start /B` + `%SystemRoot%\System32\curl.exe`** (non-blocking). Run a small local HTTP TTS service that accepts that form (same field name as BizHawk `comm.httpPost`). Optional: `POKEMON_ACCESS_TTS_USE_COMM = true` tries `comm.httpPost` first (blocking; EmuHawk needs `--url-post` / `--url-get`). **Legacy:** `POKEMON_ACCESS_SPEECH_POWERSHELL = true` restores PowerShell + System.Speech. `POKEMON_ACCESS_SPEECH = false` disables all voice backends (console only). `POKEMON_ACCESS_SPEECH_DEBUG = true` logs spawn lines. |
-| `pokemon-access/` | Vendored game logic, messages, sounds (same layout as VBA-rr upstream) |
-| `docs/` | Notes: [bizhawk-vba-api-map.md](docs/bizhawk-vba-api-map.md), [paths.md](docs/paths.md) |
+| `pokemon.lua` | EmuHawk 入口 |
+| `compat_bizhawk.lua` | 宿主相关 API 兼容 |
+| `stubs/*.lua` | 纯 Lua 的 `tolk`、`win-controls`、`crc32`、`encoding`（无 FFI） |
+| `stubs/tolk.lua`（Windows） | **默认：**若设置全局或环境变量 `POKEMON_ACCESS_TTS_URL`，则把每句输出以 `payload=<url编码>` 形式 **POST** 到该 URL（`start /B` + **`%SystemRoot%\System32\curl.exe`**，不阻塞游戏循环）。需自备接受该表单的本地 TTS 服务（字段名与 BizHawk `comm.httpPost` 一致）。可选：`POKEMON_ACCESS_TTS_USE_COMM = true` 时先尝试 `comm.httpPost`（会阻塞；且需用 `--url-post`/`--url-get` 等方式启用 EmuHawk 的 HTTP）。**旧版：**`POKEMON_ACCESS_SPEECH_POWERSHELL = true` 恢复 PowerShell + System.Speech。`POKEMON_ACCESS_SPEECH = false` 关闭所有语音后端（仅控制台）。`POKEMON_ACCESS_SPEECH_DEBUG = true` 打印启动命令等调试信息。 |
+| `pokemon-access/` | vendored 游戏逻辑、多语言文案、WAV（与 VBA-rr 上游布局一致） |
+| `docs/` | 说明文档（见下） |
+| `scripts/piper_tts_server.py` | 可选：离线 Piper 的本地 HTTP 小服务 |
 
-## Offline TTS (Piper)
+### 文档索引
 
-1. Download **Piper** for Windows from [rhasspy/piper releases](https://github.com/rhasspy/piper/releases) and unpack `piper.exe` plus its DLLs.
-2. Download a **voice** (`.onnx` + `.onnx.json` in the same folder), e.g. from [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) (look under `zh/zh_CN` for Chinese).
-3. Start the helper (stdlib Python only):
+- [docs/bizhawk-vba-api-map.md](docs/bizhawk-vba-api-map.md) — VBA-rr ↔ BizHawk API 对照  
+- [docs/paths.md](docs/paths.md) — 本仓库内路径  
+- [docs/emerald-access-comparison.md](docs/emerald-access-comparison.md) — 与 **PokemonEmeraldAccess** 的对照（参照用）
 
-   `python scripts\piper_tts_server.py --piper D:\path\piper.exe --model D:\path\zh_CN-huayan-medium.onnx --host 127.0.0.1 --port 8787`
+## 离线 TTS（Piper）
 
-   Or set env: `PIPER_EXE`, `PIPER_MODEL`, optional `PIPER_TTS_HOST` / `PIPER_TTS_PORT`.
+1. 从 [rhasspy/piper releases](https://github.com/rhasspy/piper/releases) 下载 Windows 版 **Piper**，解压出 `piper.exe` 及同目录 DLL。  
+2. 从 [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) 下载语音模型（`.onnx` 与同目录 `.onnx.json`，中文可看 `zh/zh_CN` 等）。  
+3. 启动辅助脚本（仅 Python 标准库）：
 
-4. In Lua (before the game script consumes `tolk`), set:
+   `python scripts\piper_tts_server.py --piper D:\路径\piper.exe --model D:\路径\zh_CN-huayan-medium.onnx --host 127.0.0.1 --port 8787`
+
+   或通过环境变量：`PIPER_EXE`、`PIPER_MODEL`，以及可选的 `PIPER_TTS_HOST` / `PIPER_TTS_PORT`。
+
+4. 在 Lua 里（在脚本消费 `tolk` 之前）设置：
 
    `POKEMON_ACCESS_TTS_URL = "http://127.0.0.1:8787/speak"`
 
-`GET /health` returns plain text `piper-tts ok` for a quick check. Speech requests are serialized with a lock so overlapping lines do not fight over the speaker.
+`GET /health` 返回纯文本 `piper-tts ok` 便于自检。服务端对请求加锁串行化，避免多句语音叠在一起。
 
-## Backlog / follow-ups
+## 后续想法
 
 ### 自动行走（Auto-walk）
 
-Current **P** pathfind only **speaks** step instructions (`speak_path` → `tolk.output`); it does **not** drive the player. VBA upstream also has **no `joypad`** usage.
+当前 **P** 路点寻路只**朗读**步骤（`speak_path` → `tolk.output`），**不会**代按方向键；VBA 上游同样没有 `joypad` 驱动角色移动。
 
-**Future idea:** optional BizHawk-only mode that executes a computed path by injecting input (e.g. **`joypad.set`** per frame / burst + `emu.frameadvance()`), with guards for menus, battles, text boxes, and user interrupt. Implement outside or beside `speak_path`, gated by a flag (e.g. `POKEMON_ACCESS_AUTO_WALK` or a dedicated hotkey), so default behaviour stays “audio only” for accessibility parity with VBA.
+**可能方向：**可选的 BizHawk 专用模式，通过 **`joypad.set`** 按帧/短 burst 注入输入并 `emu.frameadvance()`，并对菜单、战斗、对话框与用户中断加保护，用开关（例如 `POKEMON_ACCESS_AUTO_WALK` 或单独热键）控制，默认仍为「只播报、不代操作」，以保持与 VBA 侧体验一致。
+
+---
+
+## 致谢与参考
+
+开发与对照中参考或依赖了以下公开项目与资源（排名不分先后）：
+
+| 名称 | 链接 | 说明 |
+|------|------|------|
+| **pokemon-access** | [github.com/nuive/pokemon-access](https://github.com/nuive/pokemon-access) | 无障碍脚本与游戏数据的主要来源；本仓库 vendored 的 `pokemon-access/` 与其对应 |
+| **BizHawk / EmuHawk** | [github.com/TASEmulators/BizHawk](https://github.com/TASEmulators/BizHawk) | 模拟器与 Lua API 宿主；`compat_bizhawk` 与文档中的 API 说明均针对其 Lua 环境 |
+| **PokemonEmeraldAccess** | [github.com/N0N0CE/PokemonEmeraldAccess](https://github.com/N0N0CE/PokemonEmeraldAccess) | BizHawk 下绿宝石无障碍的同类实践；[作者介绍页](http://n0n0ce.free.fr/) 说明了需求与快捷键；与本项目的对照见 [docs/emerald-access-comparison.md](docs/emerald-access-comparison.md) |
+| **Piper** | [github.com/rhasspy/piper](https://github.com/rhasspy/piper) | 离线神经 TTS 引擎 |
+| **piper-voices** | [huggingface.co/rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) | Piper 语音模型集合 |
+
+以上项目各自保留原许可证与版权声明；若本 bundle 与上游行为不一致，以对应上游仓库为准。
