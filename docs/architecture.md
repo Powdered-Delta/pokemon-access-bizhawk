@@ -4,12 +4,22 @@
 
 ---
 
+## 0. 项目定位（与 pokemon-access 的关系）
+
+| 说明 | 内容 |
+|------|------|
+| **立项** | BizHawk 优先的**独立新项目**，从头搭建兼容层、桩与工具链；不是 pokemon-access 的官方 BizHawk 移植分支。 |
+| **pokemon-access 仓库** | **参考与功能对照**（地址、地图、菜单行为、多语言覆盖等），可随开发需要查阅或 diff，**不**等同于「本仓库必须长期依赖的上游产品」。 |
+| **当前 vendored `pokemon-access/`** | **过渡期 / bootstrap**：便于尽快跑通与逐项对照；长期可替换为自研核心（新目录、新模块边界），启动器改为 `dofile` 自有入口即可。 |
+
+---
+
 ## 1. 设计原则
 
 | 原则 | 说明 |
 |------|------|
-| **宿主无关的游戏逻辑** | 游戏规则、地图/精灵/内存表、多语言、音效路径均在 vendored `pokemon-access/`，与 VBA-rr 共用同一套源码树布局。 |
-| **宿主相关的窄适配层** | BizHawk/NLua 差异（无 LuaJIT `ffi`、`memory.getregister` 等）集中在根目录 `pokemon.lua` 启动器与 `compat_bizhawk.lua`，尽量不把 BizHawk 专有 API 写进 `pokemon-access/` 核心循环。 |
+| **游戏与无障碍业务** | 过渡期内在 vendored `pokemon-access/` 中实现（布局刻意与对照仓库一致，便于 diff）；**长期目标**为自研核心，仅保留与 BizHawk 无关的领域逻辑在本仓库自有树中。 |
+| **宿主相关的窄适配层** | BizHawk/NLua 差异（无 LuaJIT `ffi`、`memory.getregister` 等）集中在根目录 `pokemon.lua` 启动器与 `compat_bizhawk.lua`；未来自研核心时也应保持「宿主 API 不进业务深层」。 |
 | **可替换的无障碍后端** | 读屏/语音不绑定单一厂商：默认通过 **HTTP + 本地服务**（如 Piper）或可选 PowerShell；预留与「外置进程 + Socket」同类抽象对齐的空间。 |
 
 ---
@@ -24,7 +34,7 @@ flowchart TB
     STUBS[stubs/ 纯 Lua 模块]
   end
 
-  subgraph upstream["vendored：pokemon-access/"]
+  subgraph upstream["过渡期 vendored：pokemon-access/（可替换）"]
     MAIN[pokemon.lua 主循环]
     GAME[game/** 各代逻辑]
     MSG[message/**]
@@ -137,7 +147,7 @@ flowchart LR
 
 | 维度 | nuive/pokemon-access | PokemonEmeraldAccess | 本仓库 |
 |------|----------------------|----------------------|--------|
-| 游戏范围 | 多代、多语言表 | 以绿宝石为中心 | vendored 全树，等价 pokemon-access |
+| 游戏范围 | 多代、多语言表 | 以绿宝石为中心 | **独立新作**；过渡期 vendored 全树便于对照，长期可换自研核心 |
 | 宿主 | VBA-rr | BizHawk + bat 启动控制器 | BizHawk |
 | FFI / Tolk | 宿主 DLL + LuaJIT ffi | 无（语音外置） | preload 桩屏蔽 ffi |
 | 语音通道 | Tolk 等 | Socket + exe + NVDA | HTTP+curl / 可选 PS |
@@ -154,7 +164,7 @@ flowchart LR
 | `pokemon.lua` | 启动 / 环境 / 安全加载顺序 |
 | `compat_bizhawk.lua` | 宿主 API 适配（内存、事件、可选输入） |
 | `stubs/` | 无障碍与工具链桩（无 FFI） |
-| `pokemon-access/` | 领域层：游戏 + 无障碍业务逻辑 |
+| `pokemon-access/` | 领域层（**过渡期**：与对照仓库同布局，便于 diff；长期可迁出自有 `src/` 等） |
 | `scripts/piper_tts_server.py` | 基础设施：可选语音服务 |
 | `docs/` | 架构、API 映射、路径、对照说明 |
 

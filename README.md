@@ -1,6 +1,15 @@
-# BizHawk 入口（自包含 bundle）
+# BizHawk 无障碍脚本（自包含 bundle）
 
-本仓库可**独立使用**：与 VBA-rr 相同的那套游戏 Lua 与资源在目录 [`pokemon-access/`](pokemon-access/) 中（vendored）。若主项目 [pokemon-access](https://github.com/nuive/pokemon-access) 有更新，可将该目录同步或按需合并。
+## 项目定位
+
+这里从立项上就是 **BizHawk / NLua 优先的新项目**：自己搭目录、兼容层与语音管线，而不是「给 VBA 版 [pokemon-access](https://github.com/nuive/pokemon-access) 做官方适配层」。  
+[nuive/pokemon-access](https://github.com/nuive/pokemon-access) 的角色是 **功能与行为对照、地址与表逻辑的参考**；本仓库可以逐步用自研模块替换 `pokemon-access/`，对照仓库不必成为运行时依赖。
+
+**当前状态：**目录里仍带有 **vendored** 的 [`pokemon-access/`](pokemon-access/) 副本，便于快速跑通、逐项对照行为；这是工程上的 **bootstrap / 过渡期** 安排，与「长期架构 = 永远跟随上游一棵树」不是同一回事。
+
+---
+
+本 bundle **可独立克隆使用**：过渡期内的游戏 Lua 与资源在上述 `pokemon-access/` 中。若仍希望与对照仓库 diff，可将该目录与上游同步或按需替换为自研实现。
 
 ## 在 EmuHawk 里打开什么
 
@@ -70,10 +79,10 @@ Lua 5.4 等可移植修补（例如 `require "a-star"`）在 vendored 的 `pokem
 
 | 名称 | 链接 | 说明 |
 |------|------|------|
-| **pokemon-access** | [github.com/nuive/pokemon-access](https://github.com/nuive/pokemon-access) | 无障碍脚本与游戏数据的主要来源；本仓库 vendored 的 `pokemon-access/` 与其对应 |
+| **pokemon-access** | [github.com/nuive/pokemon-access](https://github.com/nuive/pokemon-access) | **功能与行为对照**、地址与表逻辑参考；本仓库 vendored 的 `pokemon-access/` 便于 diff，**非**本项目的长期产品定义 |
 | **BizHawk / EmuHawk** | [github.com/TASEmulators/BizHawk](https://github.com/TASEmulators/BizHawk) | 模拟器与 Lua API 宿主；`compat_bizhawk` 与文档中的 API 说明均针对其 Lua 环境 |
 | **PokemonEmeraldAccess** | [github.com/N0N0CE/PokemonEmeraldAccess](https://github.com/N0N0CE/PokemonEmeraldAccess) | BizHawk 下绿宝石无障碍的同类实践；[作者介绍页](http://n0n0ce.free.fr/) 说明了需求与快捷键；与本项目的对照见 [docs/emerald-access-comparison.md](docs/emerald-access-comparison.md) |
 | **Piper** | [github.com/rhasspy/piper](https://github.com/rhasspy/piper) | 离线神经 TTS 引擎 |
 | **piper-voices** | [huggingface.co/rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) | Piper 语音模型集合 |
 
-以上项目各自保留原许可证与版权声明；若本 bundle 与上游行为不一致，以对应上游仓库为准。
+以上项目各自保留原许可证与版权声明。对照仓库用于核对行为时以其为准；本仓库自研部分以本仓库实现与文档为准。
