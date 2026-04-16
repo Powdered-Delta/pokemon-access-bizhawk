@@ -1,0 +1,46 @@
+-- Native BizHawk engine entry (POKEMON_ACCESS_ENGINE=native).
+-- Architecture aligned with PokemonEmeraldAccess: ROM/logic in Lua, speech via comm.socketServerSendBytes
+-- to an external process (see their .bat + sound controller), not Tolk / not HTTP stub.
+--
+-- Prerequisites (launcher already set these):
+--   POKEMON_ACCESS_BUNDLE_ROOT, POKEMON_ACCESS_DATA_ROOT
+-- Recommended: launch EmuHawk with e.g. --socket_ip=127.0.0.1 --socket_port=12345 and run a compatible receiver.
+
+local sep = package.config:sub(1, 1)
+local bundle = rawget(_G, "POKEMON_ACCESS_BUNDLE_ROOT")
+local data_root = rawget(_G, "POKEMON_ACCESS_DATA_ROOT")
+assert(type(bundle) == "string" and bundle ~= "", "POKEMON_ACCESS_BUNDLE_ROOT missing")
+assert(type(data_root) == "string" and data_root ~= "", "POKEMON_ACCESS_DATA_ROOT missing")
+
+local socket_voice = assert(loadfile(bundle .. "src" .. sep .. "socket_voice.lua"))()
+local rom_pack = assert(loadfile(bundle .. "src" .. sep .. "rom_pack_loader.lua"))()
+
+local opts = rawget(_G, "POKEMON_ACCESS_NATIVE_OPTS")
+if type(opts) ~= "table" then
+	opts = {
+		game = "emerald",
+		data = "en",
+		required_files = { "chars.lua", "memory.lua" },
+		expansion_files = nil,
+	}
+end
+
+local ok, env, err = rom_pack.load(data_root, opts)
+if not ok then
+	error("[native] rom pack load failed: " .. tostring(err))
+end
+
+socket_voice.output("Pokemon Access BizHawk：native 引擎已加载 Rom 包 " .. tostring(opts.game) .. "/" .. tostring(opts.data))
+if env.RAM_PLAYER_X ~= nil then
+	socket_voice.output("示例常量 RAM_PLAYER_X = " .. tostring(env.RAM_PLAYER_X))
+end
+if not socket_voice.connected() then
+	socket_voice.output(
+		"提示：未连接 socket 服务端。请用 --socket_ip 与 --socket_port 启动 EmuHawk，并运行与 PokemonEmeraldAccess 兼容的接收端（仅控制台仍会显示全文）。"
+	)
+end
+
+-- Minimal frame loop; replace with game loop / hooks as the native engine grows.
+while true do
+	emu.frameadvance()
+end

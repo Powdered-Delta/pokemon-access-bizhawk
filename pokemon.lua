@@ -112,7 +112,31 @@ _G.POKEMON_ACCESS_DATA_ROOT = data_root
 
 local stubs_dir = this_dir .. "stubs" .. sep
 
-local stub_names = { "tolk", "win-controls", "crc32", "encoding" }
+local function engine_mode()
+	local e = rawget(_G, "POKEMON_ACCESS_ENGINE")
+	if type(e) == "string" then
+		return e
+	end
+	e = os.getenv("POKEMON_ACCESS_ENGINE")
+	if type(e) == "string" then
+		return e
+	end
+	return "legacy"
+end
+
+local _engine = engine_mode()
+local stub_names
+if _engine == "native" then
+	-- Native path: speech via comm.socketServerSendBytes (PokemonEmeraldAccess style), not Tolk / not HTTP stub.
+	stub_names = { "win-controls", "crc32", "encoding" }
+	package.preload["tolk"] = function()
+		error(
+			"native 引擎不使用 Tolk。请改用 comm.socket（见 src/socket_voice.lua）或改回 POKEMON_ACCESS_ENGINE=legacy。"
+		)
+	end
+else
+	stub_names = { "tolk", "win-controls", "crc32", "encoding" }
+end
 for _, name in ipairs(stub_names) do
 	package.preload[name] = function()
 		local path = stubs_dir .. name .. ".lua"
@@ -211,4 +235,8 @@ if math and rawget(math, "pow") == nil then
 	end
 end
 
-dofile(data_root .. "pokemon.lua")
+if _engine == "native" then
+	dofile(this_dir .. "src" .. sep .. "main.lua")
+else
+	dofile(data_root .. "pokemon.lua")
+end

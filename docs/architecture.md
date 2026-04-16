@@ -20,7 +20,7 @@
 |------|------|
 | **游戏与无障碍业务** | 过渡期内在默认 **`data/`** 数据包中实现（布局与对照仓库根一致，便于 diff）；可由 **`POKEMON_ACCESS_DATA_PATH`** 挂载外部 pokemon-access；**长期目标**为自研核心，领域逻辑迁入自有树。 |
 | **宿主相关的窄适配层** | BizHawk/NLua 差异（无 LuaJIT `ffi`、`memory.getregister` 等）集中在根目录 `pokemon.lua` 启动器与 `compat_bizhawk.lua`；未来自研核心时也应保持「宿主 API 不进业务深层」。 |
-| **可替换的无障碍后端** | 读屏/语音不绑定单一厂商：默认通过 **HTTP + 本地服务**（如 Piper）或可选 PowerShell；预留与「外置进程 + Socket」同类抽象对齐的空间。 |
+| **可替换的无障碍后端** | **legacy**：`stubs/tolk` → HTTP/curl 或 PowerShell。**native**：与 [PokemonEmeraldAccess](https://github.com/N0N0CE/PokemonEmeraldAccess) 一致，经 **`comm.socketServerSendBytes`** 到外置进程（无 Tolk）；见 `src/socket_voice.lua`。 |
 
 ---
 

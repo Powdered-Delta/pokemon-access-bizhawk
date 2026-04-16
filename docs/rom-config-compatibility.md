@@ -78,11 +78,12 @@ flowchart LR
 
 ---
 
-## 6. 切换引擎入口（规划）
+## 6. 切换引擎入口（已实现）
 
-可在启动器增加（尚未默认开启）：
+根目录 `pokemon.lua` 启动器支持：
 
-- `POKEMON_ACCESS_ENGINE = "native"` → `dofile(bundle .. "src/main.lua")`，不再 `dofile(data/pokemon.lua)`。  
-- 默认 `legacy` 仍走现有数据包内主脚本，保证当前可玩。
+- **`POKEMON_ACCESS_ENGINE=native`** → `dofile(bundle .. "src/main.lua")`，不再 `dofile(data/pokemon.lua)`；**不**注册 Tolk 桩，`require "tolk"` 会报错引导使用 Socket 路径。  
+- 语音由 [`src/socket_voice.lua`](../src/socket_voice.lua) 经 **`comm.socketServerSendBytes`** 发出，协议与 [PokemonEmeraldAccess](https://github.com/N0N0CE/PokemonEmeraldAccess) 的 `voice_string`（命令字节 **2**）对齐；需 **`--socket_ip` / `--socket_port`** 与外部接收进程（见对方 bat）。  
+- 默认 **`legacy`**：仍加载 `data/pokemon.lua` 与 `stubs/tolk` 等，保证现有可玩性。
 
-自研 `src/main.lua` 落地后再接此开关。
+自研逻辑在 **`src/main.lua`** 中扩展；Rom 包仍由 **`rom_pack_loader.lua`** 按 §2 顺序加载。

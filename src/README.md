@@ -19,6 +19,19 @@
 
 未设置或路径无效时，自动使用本仓库内的 **`data/`**。
 
+## 原生引擎（`POKEMON_ACCESS_ENGINE=native`）
+
+与 [PokemonEmeraldAccess](https://github.com/N0N0CE/PokemonEmeraldAccess) 一致：**不经过 Tolk**；播报走 **`comm.socketServerSendBytes`**，需用 **`--socket_ip` / `--socket_port`** 启动 EmuHawk，并运行兼容的外部接收进程（见对方仓库中的 bat 与 *sound controller*）。
+
+| 文件 | 作用 |
+|------|------|
+| [`main.lua`](main.lua) | 原生入口：用 [`rom_pack_loader.lua`](rom_pack_loader.lua) 加载 Rom 包，用 [`socket_voice.lua`](socket_voice.lua) 输出；当前为占位主循环（`while true do emu.frameadvance()`）。 |
+| [`socket_voice.lua`](socket_voice.lua) | 复刻 EmeraldAccess 的 `lua_string_to_data_string`（命令字节 **2**）+ `comm.socketServerSendBytes`；未连接时仅 `console.writeline`。 |
+
+可选全局 **`POKEMON_ACCESS_NATIVE_OPTS`**：`{ game="emerald", data="en", required_files={"chars.lua","memory.lua"}, expansion_files=nil }`。未设置时默认绿宝石英文 GBA 包。
+
+调试：`POKEMON_ACCESS_NATIVE_VOICE_DEBUG = true` 时多打一行 socket 连接状态。
+
 ## 后续
 
-自研主循环时，可在此增加 `main.lua`，由启动器改为 `dofile` 新入口；`data_root.lua` 仍可负责解析资源根目录。
+自研主循环在 `main.lua` 中扩展；`data_root.lua` 仍负责数据根；legacy 模式仍 `dofile(data/pokemon.lua)`。

@@ -41,6 +41,15 @@ Lua 5.4 等可移植修补（例如 `require "a-star"`）在数据包目录（�
 | `docs/` | 说明文档（见下） |
 | `scripts/piper_tts_server.py` | 可选：离线 Piper 的本地 HTTP 小服务 |
 
+### 原生引擎（无 Tolk，Socket 播报，对齐 PokemonEmeraldAccess）
+
+设置 **`POKEMON_ACCESS_ENGINE=native`**（全局或环境变量）时：
+
+- **不**加载 `data/pokemon.lua`，改跑 [`src/main.lua`](src/main.lua)；
+- **不**注册 Tolk HTTP/PowerShell 桩，语音走 **`comm.socketServerSendBytes`**（与 [PokemonEmeraldAccess](https://github.com/N0N0CE/PokemonEmeraldAccess) 相同思路），需用例如 **`--socket_ip=127.0.0.1 --socket_port=12345`** 启动 EmuHawk，并运行兼容的外部接收端；详见 [`src/README.md`](src/README.md) 与 [`src/socket_voice.lua`](src/socket_voice.lua)。
+
+默认仍为 **`legacy`**（走 `data/pokemon.lua` + `stubs/tolk` 等）。
+
 ### 数据路径（外部 pokemon-access 克隆）
 
 在运行前设置全局或环境变量（路径下须存在 **`pokemon.lua`**）：
