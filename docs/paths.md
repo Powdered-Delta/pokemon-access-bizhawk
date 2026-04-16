@@ -26,6 +26,10 @@ This repo is **self-contained**: the game data pack (same root layout as nuive/p
 
 [architecture.md](architecture.md)
 
+## Rom 配置兼容（自研引擎）
+
+[rom-config-compatibility.md](rom-config-compatibility.md)
+
 ## 与同类项目的对照（中文）
 
 [emerald-access-comparison.md](emerald-access-comparison.md)
