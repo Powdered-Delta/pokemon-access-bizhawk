@@ -7,6 +7,7 @@
 | 文件 | 作用 |
 |------|------|
 | [`data_root.lua`](data_root.lua) | 解析数据根路径：优先 `POKEMON_ACCESS_DATA_PATH`（可指向外部 pokemon-access 克隆），否则使用 `./data/`。由根目录 `pokemon.lua` 在设置 `POKEMON_ACCESS_BUNDLE_ROOT` 后 `loadfile` 调用。 |
+| [`rom_pack_loader.lua`](rom_pack_loader.lua) | 按上游 `load_game` / `load_data` 顺序，把 `game/<作品>/<语言>/` 等 **Rom 配置** 加载进独立 `env`（`loadfile(...,"t",env)`），供自研引擎消费，**不**加载 `pokemon.lua` / `gba.lua` 大块引擎。说明见 [docs/rom-config-compatibility.md](../docs/rom-config-compatibility.md)。 |
 
 ## 外部 pokemon-access 配置 / 数据路径
 

@@ -51,6 +51,7 @@ Lua 5.4 等可移植修补（例如 `require "a-star"`）在数据包目录（�
 
 ### 文档索引
 
+- [docs/rom-config-compatibility.md](docs/rom-config-compatibility.md) — **Rom 配置兼容**：自研引擎 + 上游 `game/` 布局、加载顺序、与「操作逻辑一致」的关系  
 - [docs/architecture.md](docs/architecture.md) — **架构**：分层、数据流、语音平面、与参考项目对照  
 - [docs/bizhawk-vba-api-map.md](docs/bizhawk-vba-api-map.md) — VBA-rr ↔ BizHawk API 对照  
 - [docs/paths.md](docs/paths.md) — 本仓库内路径  

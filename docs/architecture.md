@@ -191,6 +191,7 @@ flowchart LR
 
 ## 9. 相关文档
 
+- [rom-config-compatibility.md](rom-config-compatibility.md) — 自研引擎与 pokemon-access 风格 **Rom 包** 的兼容策略  
 - [bizhawk-vba-api-map.md](bizhawk-vba-api-map.md) — API 级对照表  
 - [paths.md](paths.md) — 仓库内路径  
 - [emerald-access-comparison.md](emerald-access-comparison.md) — 与 PokemonEmeraldAccess 的对照  
