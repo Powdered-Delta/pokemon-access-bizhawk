@@ -38,6 +38,8 @@ if type(opts) ~= "table" then
 			stuck_threshold = 20,
 			max_replans = 4,
 			allow_map_change = false,
+			pause_on_scene = true,
+			resume_after_scene = true,
 		},
 	}
 end
@@ -80,6 +82,11 @@ local auto_walk = auto_walk_factory({
 })
 socket_voice.output(auto_walk.describe_hotkeys())
 socket_voice.output(movement_rules.describe())
+
+if rawget(_G, "POKEMON_ACCESS_TEST_LOAD") then
+	socket_voice.output("[test_load] PASS profile + auto_walk module loaded")
+	return
+end
 
 while true do
 	auto_walk.tick()

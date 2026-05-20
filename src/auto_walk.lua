@@ -1,5 +1,5 @@
 -- Native auto-walk controller (M3).
--- Provides one-key start/stop, map-grid planning (BFS), stuck detection and replanning.
+-- Grid BFS planning, scene pause/resume, stuck replan, manual interrupt.
 
 return function(deps)
 	local voice = assert(deps.voice, "auto_walk: deps.voice missing")
@@ -8,11 +8,15 @@ return function(deps)
 	local opts = deps.opts or {}
 
 	local M = {}
+	local PHASE_IDLE = "idle"
+	local PHASE_WALKING = "walking"
+	local PHASE_PAUSED = "paused"
+
 	local state = {
-		active = false,
+		phase = PHASE_IDLE,
 		target_x = nil,
 		target_y = nil,
-		strategy = "x_first", -- affects neighbor expansion priority
+		strategy = "x_first",
 		stuck_frames = 0,
 		replans = 0,
 		last_x = nil,
@@ -22,6 +26,8 @@ return function(deps)
 		step_index = 1,
 		expect_x = nil,
 		expect_y = nil,
+		pause_reason = nil,
+		pause_announced = false,
 	}
 	local last_hotkeys = {}
 	local joypad_mode = nil
@@ -32,6 +38,8 @@ return function(deps)
 		stuck_threshold = tonumber(opts.stuck_threshold) or 20,
 		max_replans = tonumber(opts.max_replans) or 4,
 		allow_map_change = opts.allow_map_change == true,
+		pause_on_scene = opts.pause_on_scene ~= false,
+		resume_after_scene = opts.resume_after_scene ~= false,
 	}
 	local DIRS = {
 		{ key = "Up", dx = 0, dy = -1 },
@@ -110,6 +118,46 @@ return function(deps)
 		return memory.readbyte(env.RAM_IN_BATTLE) ~= 0
 	end
 
+	local function in_overworld_callbacks()
+		if type(env.RAM_CALLBACK1) == "number" and type(env.ROM_CB_OVERWORLD) == "number" then
+			if memory.readdword(env.RAM_CALLBACK1) ~= env.ROM_CB_OVERWORLD then
+				return false
+			end
+		end
+		if type(env.RAM_CALLBACK2) == "number" and type(env.ROM_CB_OVERWORLD_BASIC) == "number" then
+			if memory.readdword(env.RAM_CALLBACK2) ~= env.ROM_CB_OVERWORLD_BASIC then
+				return false
+			end
+		end
+		return true
+	end
+
+	local function can_control_avatar()
+		if type(env.can_auto_walk) == "function" then
+			local ok, result = pcall(env.can_auto_walk)
+			if ok then
+				return result == true
+			end
+		end
+		if in_battle() then
+			return false
+		end
+		return in_overworld_callbacks()
+	end
+
+	local function scene_block_reason()
+		if in_battle() then
+			return "battle"
+		end
+		if not in_overworld_callbacks() then
+			return "scene"
+		end
+		if not can_control_avatar() then
+			return "dialog"
+		end
+		return nil
+	end
+
 	local function joypad_set_raw(payload)
 		if joypad_mode == 1 then
 			return pcall(joypad.set, payload)
@@ -134,6 +182,10 @@ return function(deps)
 			return true
 		end
 		return false
+	end
+
+	local function clear_joypad()
+		joypad_set_raw({})
 	end
 
 	local function press_direction(dir)
@@ -176,14 +228,14 @@ return function(deps)
 		local pref_h
 		local pref_v
 		if dx >= 0 then
-			pref_h = DIRS[4] -- Right
+			pref_h = DIRS[4]
 		else
-			pref_h = DIRS[3] -- Left
+			pref_h = DIRS[3]
 		end
 		if dy >= 0 then
-			pref_v = DIRS[2] -- Down
+			pref_v = DIRS[2]
 		else
-			pref_v = DIRS[1] -- Up
+			pref_v = DIRS[1]
 		end
 
 		local rev_h = (pref_h == DIRS[4]) and DIRS[3] or DIRS[4]
@@ -255,7 +307,8 @@ return function(deps)
 					local nidx = idx(nx, ny)
 					if not visited[nidx] then
 						local next_block = map_read_block(ptr, width, nx, ny)
-						if not movement.is_transition_blocked(current_block, next_block) then
+						local blocked = movement.is_transition_blocked(current_block, next_block)
+						if not blocked then
 							visited[nidx] = true
 							parent[nidx] = { x = x, y = y, key = dir.key }
 							tail = tail + 1
@@ -281,8 +334,10 @@ return function(deps)
 		return true
 	end
 
-	local function stop(reason, spoken)
-		state.active = false
+	local function reset_session_fields()
+		state.target_x = nil
+		state.target_y = nil
+		state.strategy = "x_first"
 		state.stuck_frames = 0
 		state.replans = 0
 		state.last_x = nil
@@ -292,13 +347,81 @@ return function(deps)
 		state.step_index = 1
 		state.expect_x = nil
 		state.expect_y = nil
-		joypad_set_raw({})
+		state.pause_reason = nil
+		state.pause_announced = false
+	end
+
+	local function stop(reason, spoken)
+		state.phase = PHASE_IDLE
+		reset_session_fields()
+		clear_joypad()
 		if reason then
 			console.writeline("[native:auto-walk] " .. reason)
 		end
 		if spoken then
 			voice.output(spoken)
 		end
+	end
+
+	local PAUSE_MESSAGES = {
+		battle = "进入战斗，自动行走已暂停。",
+		scene = "当前无法自由移动，自动行走已暂停。",
+		dialog = "对话或菜单中，自动行走已暂停。",
+	}
+
+	local function enter_pause(reason)
+		if state.phase ~= PHASE_WALKING and state.phase ~= PHASE_PAUSED then
+			return
+		end
+		state.phase = PHASE_PAUSED
+		state.pause_reason = reason or "scene"
+		clear_joypad()
+		state.stuck_frames = 0
+		state.expect_x = nil
+		state.expect_y = nil
+		if state.pause_announced and state.pause_reason == reason then
+			return
+		end
+		state.pause_announced = true
+		local msg = PAUSE_MESSAGES[reason] or PAUSE_MESSAGES.scene
+		voice.output(msg)
+		console.writeline("[native:auto-walk] paused: " .. tostring(reason))
+	end
+
+	local function try_resume()
+		if state.phase ~= PHASE_PAUSED then
+			return
+		end
+		if not cfg.resume_after_scene then
+			return
+		end
+		if scene_block_reason() then
+			return
+		end
+
+		local x, y = read_pos()
+		if x == nil or y == nil then
+			stop("coordinate read failed on resume", "坐标读取失败，自动行走停止。")
+			return
+		end
+		if x == state.target_x and y == state.target_y then
+			stop("target reached after pause", "已到达目标地点。")
+			return
+		end
+
+		local ok, perr = start_or_replan(x, y)
+		if not ok then
+			stop("resume replan failed: " .. tostring(perr), "无法继续规划路径，自动行走停止。")
+			return
+		end
+
+		state.phase = PHASE_WALKING
+		state.pause_reason = nil
+		state.pause_announced = false
+		state.stuck_frames = 0
+		state.last_x, state.last_y = x, y
+		voice.output("自动行走继续。")
+		console.writeline("[native:auto-walk] resumed")
 	end
 
 	local function start()
@@ -318,21 +441,30 @@ return function(deps)
 			voice.output("当前位置已是目标地点。")
 			return
 		end
+
+		reset_session_fields()
 		state.target_x = tx
 		state.target_y = ty
-		state.active = true
-		state.strategy = "x_first"
-		state.stuck_frames = 0
-		state.replans = 0
 		state.last_x = x
 		state.last_y = y
 		state.start_map = read_map_id()
+
+		local block = scene_block_reason()
+		if block and cfg.pause_on_scene then
+			state.phase = PHASE_PAUSED
+			state.pause_reason = block
+			state.pause_announced = false
+			enter_pause(block)
+			voice.output(string.format("自动行走已设定目标 %d %d，等待场景就绪后继续。", tx, ty))
+			return
+		end
 
 		local ok, perr = start_or_replan(x, y)
 		if not ok then
 			stop("initial plan failed: " .. tostring(perr), "无法规划到目标的路径。")
 			return
 		end
+		state.phase = PHASE_WALKING
 		voice.output(string.format("自动行走启动，目标坐标 %d %d。", tx, ty))
 	end
 
@@ -342,44 +474,30 @@ return function(deps)
 			voice.output("当前位置读取失败。")
 			return
 		end
-		local state_word = state.active and "进行中" or "未运行"
+		local phase_word = "未运行"
+		if state.phase == PHASE_WALKING then
+			phase_word = "进行中"
+		elseif state.phase == PHASE_PAUSED then
+			phase_word = "已暂停"
+		end
 		local left = 0
 		if state.steps then
 			left = math.max(0, #state.steps - state.step_index + 1)
 		end
 		voice.output(
 			string.format(
-				"自动行走%s。当前位置 %d %d。目标 %s。剩余步数 %d。",
-				state_word,
+				"自动行走%s。当前位置 %d %d。目标 %s。剩余步数 %d。重规划 %d 次。",
+				phase_word,
 				x,
 				y,
 				(state.target_x and (state.target_x .. " " .. state.target_y) or "未设置"),
-				left
+				left,
+				state.replans
 			)
 		)
 	end
 
-	function M.tick()
-		local keys = normalize_keys(input.get and input.get() or {})
-
-		if is_hotkey_edge(keys, cfg.start_key) then
-			if state.active then
-				stop("cancelled by user", "自动行走已取消。")
-			else
-				start()
-			end
-		end
-		if is_hotkey_edge(keys, cfg.status_key) then
-			status()
-		end
-
-		if not state.active then
-			return
-		end
-		if in_battle() then
-			stop("in battle", "进入战斗，自动行走已暂停。")
-			return
-		end
+	local function tick_walking(keys)
 		if key_pressed_now(keys, "escape") then
 			stop("stopped by ESC", "检测到 ESC，自动行走停止。")
 			return
@@ -389,6 +507,12 @@ return function(deps)
 			or key_pressed_now(keys, "left")
 			or key_pressed_now(keys, "right") then
 			stop("manual direction takeover", "检测到手动方向键输入，自动行走已停止。")
+			return
+		end
+
+		local block = scene_block_reason()
+		if block and cfg.pause_on_scene then
+			enter_pause(block)
 			return
 		end
 
@@ -432,10 +556,15 @@ return function(deps)
 			state.expect_y = nil
 			state.stuck_frames = 0
 			state.last_x, state.last_y = x, y
+			clear_joypad()
 			return
 		end
 
 		if moved and state.expect_x and state.expect_y and (x ~= state.expect_x or y ~= state.expect_y) then
+			if state.replans >= cfg.max_replans then
+				stop("replan limit exceeded", "重规划次数超限，自动行走停止。")
+				return
+			end
 			state.replans = state.replans + 1
 			state.strategy = (state.strategy == "x_first") and "y_first" or "x_first"
 			local ok, perr = start_or_replan(x, y)
@@ -443,11 +572,8 @@ return function(deps)
 				stop("off-path replan failed: " .. tostring(perr), "路径偏离且重规划失败，自动行走停止。")
 				return
 			end
-			if state.replans > cfg.max_replans then
-				stop("replan limit exceeded", "重规划次数超限，自动行走停止。")
-				return
-			end
 			voice.output(string.format("路径偏离，重规划第 %d 次。", state.replans))
+			state.stuck_frames = 0
 			return
 		end
 
@@ -463,6 +589,10 @@ return function(deps)
 		state.last_x, state.last_y = x, y
 
 		if state.stuck_frames >= cfg.stuck_threshold then
+			if state.replans >= cfg.max_replans then
+				stop("replan limit exceeded", "重规划次数超限，自动行走停止。")
+				return
+			end
 			state.replans = state.replans + 1
 			state.stuck_frames = 0
 			state.strategy = (state.strategy == "x_first") and "y_first" or "x_first"
@@ -472,18 +602,56 @@ return function(deps)
 				return
 			end
 			voice.output(string.format("检测到卡住，重规划第 %d 次。", state.replans))
-			if state.replans > cfg.max_replans then
-				stop("replan limit exceeded", "重规划次数超限，自动行走停止。")
+		end
+	end
+
+	function M.tick()
+		local keys = normalize_keys(input.get and input.get() or {})
+
+		if is_hotkey_edge(keys, cfg.start_key) then
+			if state.phase ~= PHASE_IDLE then
+				stop("cancelled by user", "自动行走已取消。")
+			else
+				start()
 			end
+		end
+		if is_hotkey_edge(keys, cfg.status_key) then
+			status()
+		end
+
+		if state.phase == PHASE_IDLE then
+			return
+		end
+
+		if state.phase == PHASE_PAUSED then
+			clear_joypad()
+			local block = scene_block_reason()
+			if block then
+				if state.pause_reason ~= block then
+					state.pause_announced = false
+					enter_pause(block)
+				end
+				return
+			end
+			try_resume()
+			return
+		end
+
+		if state.phase == PHASE_WALKING then
+			tick_walking(keys)
 		end
 	end
 
 	function M.describe_hotkeys()
 		return string.format(
-			"自动行走热键：%s 启动或取消，%s 播报状态，ESC 强制停止（网格规划模式）。",
+			"自动行走热键：%s 启动或取消，%s 播报状态，ESC 强制停止；战斗/菜单/对话会暂停，场景恢复后自动继续（若已启用 resume_after_scene）。",
 			cfg.start_key,
 			cfg.status_key
 		)
+	end
+
+	function M.get_phase()
+		return state.phase
 	end
 
 	return M

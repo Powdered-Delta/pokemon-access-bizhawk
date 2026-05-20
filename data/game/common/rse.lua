@@ -671,3 +671,27 @@ specific_functions = {
 
 indicator = nil
 
+-- Used by native auto_walk (M3): overworld + no battle + no blocking UI textbox.
+function can_auto_walk()
+	if type(RAM_IN_BATTLE) == "number" and memory.readbyte(RAM_IN_BATTLE) ~= 0 then
+		return false
+	end
+	if type(RAM_CALLBACK1) == "number" and type(ROM_CB_OVERWORLD) == "number" then
+		if memory.readdword(RAM_CALLBACK1) ~= ROM_CB_OVERWORLD then
+			return false
+		end
+	end
+	if type(RAM_CALLBACK2) == "number" and type(ROM_CB_OVERWORLD_BASIC) == "number" then
+		if memory.readdword(RAM_CALLBACK2) ~= ROM_CB_OVERWORLD_BASIC then
+			return false
+		end
+	end
+	if type(handle_fake_textbox) == "function" then
+		handle_fake_textbox()
+		if fake_textbox ~= nil then
+			return false
+		end
+	end
+	return true
+end
+

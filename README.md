@@ -25,7 +25,7 @@
 
 - `P` 启动/取消，`O` 状态，`ESC` 停止
 - 目标：`POKEMON_ACCESS_NATIVE_OPTS.autowalk.target` 或 `POKEMON_ACCESS_AUTO_WALK_TARGET=x,y`
-- BFS 网格规划 + `joypad.set` 注入；战斗/手动方向键/换图自动停止
+- BFS 网格规划 + `joypad.set`；战斗/菜单/对话**暂停**后可自动继续；ESC/方向键/P 取消
 
 示例：
 
@@ -85,6 +85,7 @@ python tools\profile_init.py --sha1 <40位小写hex> --game emerald --kind modde
 - [docs/architecture.md](docs/architecture.md)
 - [docs/bizhawk-host-api.md](docs/bizhawk-host-api.md)
 - [docs/development-rules.md](docs/development-rules.md)
+- [docs/m3-autowalk.md](docs/m3-autowalk.md) — M3 自动行走与回归清单
 - [docs/rom-config-compatibility.md](docs/rom-config-compatibility.md)
 - [docs/rom-reference-sources.md](docs/rom-reference-sources.md)
 - [docs/rom-hacking-tools-workflow.md](docs/rom-hacking-tools-workflow.md) — GBA 改版工具与验证流程（**未验证**）

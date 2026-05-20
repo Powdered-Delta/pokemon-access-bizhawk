@@ -13,7 +13,7 @@
 | [`main.lua`](main.lua) | 主循环：Rom 包 + `auto_walk` + `socket_voice` |
 | [`socket_voice.lua`](socket_voice.lua) | Socket 语音（命令字节 2，无 Tolk DLL） |
 | [`movement_rules.lua`](movement_rules.lua) | 地形 / HM / 徽章通行规则 |
-| [`auto_walk.lua`](auto_walk.lua) | 自动行走（BFS + `joypad.set`） |
+| [`auto_walk.lua`](auto_walk.lua) | 自动行走（BFS、场景暂停/恢复、`joypad.set`） |
 
 ## 外部数据路径
 

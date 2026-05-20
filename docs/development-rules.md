@@ -61,7 +61,7 @@
 
 - **M1 已完成：** 已移除 `legacy` 引擎、`stubs/`、上游 `data/pokemon.lua` / `gba.lua` 等（归档于 `_trash/m1-legacy-engine/`）。
 - `compat_bizhawk.lua` 仍提供内存读写字面量别名（ROM 表依赖）；长期可收敛为仅 `memory.read_u*_le` 直调。
-- native 已有自动行走初版（热键触发、卡住重规划、可中断），但仍缺少与真实障碍/完整寻路网格深度联动，覆盖面需继续扩展。
+- M3 自动行走已含场景暂停/恢复与 `can_auto_walk`；复杂地形、A*、避草仍待 M5；需按 [m3-autowalk.md](m3-autowalk.md) 在实机完成回归签字。
 - ROM profile 已支持 SHA1 匹配与 `default.toml` 回退；仍缺少 pret↔expansion 自动 diff、profile 侧车 Lua 目录优先加载。
 - `movement_rules` 已接入 surf/dive 等能力开关雏形，尚未从反编译仓库导出完整 behavior 表，也未区分 expansion profile。
 
@@ -79,11 +79,12 @@
 - 工具：`profile_validate.py`、`profile_init.py`；既有 `rom_pack_validate.py` / `rom_pack_smoke_test.py`
 - 文档：[rom-profiles-schema.md](rom-profiles-schema.md)
 
-### M3：自动行走闭环（绿宝石）
+### M3：自动行走闭环（绿宝石）（已实现，待游戏内回归）
 
-- 从目标选择到抵达/失败的完整状态机；
-- 覆盖中断、卡住重规划、异常恢复；
-- 在**官方绿宝石**上通过回归；魔改 ROM 回归列入后续里程碑。
+- 状态机 `idle` / `walking` / `paused`；战斗、菜单、对话暂停，`resume_after_scene` 恢复；
+- 中断（P 取消、ESC、方向键）、卡住重规划、`max_replans` 上限；
+- 工具：`tools/run_emerald.bat`、`tools/run_test_load.bat`；说明见 [m3-autowalk.md](m3-autowalk.md)；
+- 在**官方绿宝石**上通过 [m3-autowalk.md](m3-autowalk.md) 手工清单回归；魔改 ROM 列入后续。
 
 ## 6. 变更约束
 
