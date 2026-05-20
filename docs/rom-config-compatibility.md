@@ -8,7 +8,7 @@
 
 | 层次 | 内容 | 目标 |
 |------|------|------|
-| **引擎 Lua** | `pokemon.lua` 主循环、`gb.lua` / `gba.lua` 里大量函数、与 BizHawk/VBA 绑定的控制流 | **由本仓库 `src/` 自研替代**（当前过渡期仍 `dofile` 旧入口，可逐步切换）。 |
+| **引擎 Lua** | 原上游 `pokemon.lua` / `gba.lua` 等 | **已由 `src/` 自研替代**（M1 起不再加载；归档于 `_trash/m1-legacy-engine/`）。 |
 | **Rom 配置包** | `game/<游戏>/<语言>/` 下的 `memory.lua`、`chars.lua`、`maps.lua`、`sprites.lua` 等；以及 `game/common/<core>.lua`、`game/<游戏>/main.lua`、可选 `expansion`、`core.lua` | **保持路径与加载顺序兼容**，便于沿用社区已有表、或从上游 diff；内容多为 **常量与表**，形式上仍是 Lua。 |
 
 「摆脱对他的 **Lua** 的依赖」在工程上通常指 **第一层**；第二层若仍用 `.lua` 文件，那是 **Rom 数据的一种载体**（与用 JSON 描述地址表等价，只是语法是 Lua）。若你希望连这一层也改成纯数据格式，需要 **迁移/导出**（见 §5）。
@@ -95,9 +95,7 @@ flowchart LR
 
 根目录 `pokemon.lua` 启动器支持：
 
-- **`POKEMON_ACCESS_ENGINE=native`** → `dofile(bundle .. "src/main.lua")`，不再 `dofile(data/pokemon.lua)`。  
-- 语音由 [`src/socket_voice.lua`](../src/socket_voice.lua) 经 **`comm.socketServerSendBytes`** 发出，协议与 [PokemonEmeraldAccess](https://github.com/N0N0CE/PokemonEmeraldAccess) 的 `voice_string`（命令字节 **2**）对齐；需 **`--socket_ip` / `--socket_port`** 与外部接收进程（见对方 bat）。**legacy** 与 **native** 均通过启动器注册的 **`package.preload["tolk"]`** 把上游脚本里的 `tolk.output` 接到同一套 `socket_voice`（无 Tolk DLL、无 HTTP 语音桩）。  
-- 默认 **`native`**：加载 `src/main.lua`。  
-- **`legacy`** 仅在显式设置 `POKEMON_ACCESS_ENGINE=legacy` 时启用：加载 `data/pokemon.lua`；`stubs/` 仅提供 `win-controls`、`crc32`、`encoding`。
+- 入口仅 **`dofile(bundle .. "src/main.lua")`**（见 [`pokemon.lua`](../pokemon.lua)）。  
+- 语音由 [`src/socket_voice.lua`](../src/socket_voice.lua) 经 **`comm.socketServerSendBytes`** 发出；`package.preload["tolk"]` 仅为模块名兼容（无 Tolk DLL）。
 
 自研逻辑在 **`src/main.lua`** 中扩展；Rom 包仍由 **`rom_pack_loader.lua`** 按 §2 顺序加载。

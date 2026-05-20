@@ -1,4 +1,4 @@
--- Native BizHawk engine entry (POKEMON_ACCESS_ENGINE=native).
+-- BizHawk native engine entry (loaded only from pokemon.lua).
 -- Architecture aligned with PokemonEmeraldAccess: ROM/logic in Lua, speech via comm.socketServerSendBytes
 -- to an external process (see their .bat + sound controller), not Tolk / not HTTP stub.
 --

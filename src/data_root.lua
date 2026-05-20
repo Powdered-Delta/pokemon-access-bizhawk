@@ -1,8 +1,7 @@
--- Resolve the game data directory (pokemon-access-style layout: pokemon.lua, game/, message/, sounds/, …).
--- Called from pokemon.lua launcher after setting _G.POKEMON_ACCESS_BUNDLE_ROOT (this repo root with trailing sep).
+-- Resolve ROM data pack directory (game/, message/, sounds/ under data/ or external path).
+-- Called from pokemon.lua after POKEMON_ACCESS_BUNDLE_ROOT is set.
 --
--- Override: global or env POKEMON_ACCESS_DATA_PATH = path to any clone/layout compatible with nuive/pokemon-access
--- (must contain pokemon.lua). If missing or invalid, uses bundle ./data/
+-- Override: POKEMON_ACCESS_DATA_PATH must contain game/<title>/<lang>/memory.lua (or bundle ./data/).
 
 return function()
 	local sep = package.config:sub(1, 1)
@@ -18,6 +17,16 @@ return function()
 		return s
 	end
 
+	local function valid_data_root(p)
+		local marker = p .. "game" .. sep .. "emerald" .. sep .. "en" .. sep .. "memory.lua"
+		local f = io.open(marker, "rb")
+		if f then
+			f:close()
+			return true
+		end
+		return false
+	end
+
 	local bundle = _G.POKEMON_ACCESS_BUNDLE_ROOT
 	if type(bundle) ~= "string" or bundle == "" then
 		error("POKEMON_ACCESS_BUNDLE_ROOT must be set before loading src/data_root.lua")
@@ -27,19 +36,21 @@ return function()
 	local override = rawget(_G, "POKEMON_ACCESS_DATA_PATH") or os.getenv("POKEMON_ACCESS_DATA_PATH")
 	if type(override) == "string" and override ~= "" then
 		local p = to_dir(override:gsub("[/\\]$", ""))
-		local test = io.open(p .. "pokemon.lua", "rb")
-		if test then
-			test:close()
+		if valid_data_root(p) then
 			return p
 		end
 		if console and console.writeline then
 			console.writeline(
-				"[bizhawk] POKEMON_ACCESS_DATA_PATH 无效（缺少 pokemon.lua）："
+				"[bizhawk] POKEMON_ACCESS_DATA_PATH invalid (need game/emerald/en/memory.lua): "
 					.. p
-					.. "pokemon.lua — 使用 bundle 内 data/"
+					.. " — using bundle data/"
 			)
 		end
 	end
 
-	return bundle .. "data" .. sep
+	local default = bundle .. "data" .. sep
+	if not valid_data_root(default) then
+		error("[bizhawk] bundle data/ missing game/emerald/en/memory.lua — ROM pack incomplete")
+	end
+	return default
 end

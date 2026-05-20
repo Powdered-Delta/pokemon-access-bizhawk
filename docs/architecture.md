@@ -20,7 +20,7 @@
 |------|------|
 | **游戏与无障碍业务** | 过渡期内在默认 **`data/`** 数据包中实现（布局与对照仓库根一致，便于 diff）；可由 **`POKEMON_ACCESS_DATA_PATH`** 挂载外部 pokemon-access；**长期目标**为自研核心，领域逻辑迁入自有树。 |
 | **宿主相关的窄适配层** | BizHawk/NLua 差异（无 LuaJIT `ffi`、`memory.getregister` 等）集中在根目录 `pokemon.lua` 启动器与 `compat_bizhawk.lua`；未来自研核心时也应保持「宿主 API 不进业务深层」。 |
-| **无障碍语音** | **legacy** 与 **native** 共用 [`src/socket_voice.lua`](../src/socket_voice.lua)：启动器将 **`require "tolk"`** 绑定为 **`output` / `silence`** 的薄表（无 Tolk DLL、无 HTTP/PowerShell 语音桩），经 **`comm.socketServerSendBytes`** 与 [PokemonEmeraldAccess](https://github.com/N0N0CE/PokemonEmeraldAccess) 同类协议到外置接收端；未连接时 **`console.writeline`**。 |
+| **无障碍语音** | [`src/socket_voice.lua`](../src/socket_voice.lua)：`package.preload["tolk"]` 仅为模块名兼容（无 Tolk DLL），经 **`comm.socketServerSendBytes`** 与 [PokemonEmeraldAccess](https://github.com/N0N0CE/PokemonEmeraldAccess) 同类协议；未连接时 **`console.writeline`**。 |
 
 ---
 
@@ -31,39 +31,33 @@ flowchart TB
   subgraph host["宿主：EmuHawk + NLua 5.x"]
     LUA[pokemon.lua 启动器]
     COMPAT[compat_bizhawk.lua]
-    STUBS[stubs/ win-controls crc32 encoding]
     VOICE[src/socket_voice.lua]
+    MAIN[src/main.lua]
   end
 
-  subgraph upstream["数据包：默认 data/ 或 POKEMON_ACCESS_DATA_PATH"]
-    MAIN[pokemon.lua 主循环]
-    GAME[game/** 各代逻辑]
+  subgraph rom["ROM 包：data/ 或 POKEMON_ACCESS_DATA_PATH"]
+    GAME[game/** memory maps sprites]
     MSG[message/**]
-    SND[sounds/** WAV]
-    LIB[a-star / serpent / gb / gba ...]
+    SND[sounds/**]
   end
 
   subgraph external["进程外（可选）"]
-    RECV[Socket 接收端 参照 EmeraldAccess]
+    RECV[Socket 接收端]
   end
 
   LUA --> COMPAT
-  LUA --> STUBS
   LUA --> VOICE
   LUA --> MAIN
   MAIN --> GAME
   MAIN --> MSG
-  MAIN --> SND
-  MAIN --> LIB
-
-  MAIN -->|tolk.output 模块名| VOICE
+  MAIN -->|speech| VOICE
   VOICE -->|socketServerSendBytes| RECV
 ```
 
-- **宿主层**：仅 EmuHawk 加载 `pokemon.lua`；负责路径解析、`package.preload`（含 **`tolk` → socket_voice**）、`package.loadlib` hook、`bit` 与 `unpack`/`math.pow` 等环境修补，然后按 **`POKEMON_ACCESS_ENGINE`** 选择 `dofile` 入口。  
-- **兼容层**：`compat_bizhawk.lua` 在检测到 BizHawk API（`event` / `emu` 等）且缺少 `memory.getregister` 时注入 VBA 风格别名，并固定 **System Bus** 域（与 EmeraldAccess 在入口 `memory.usememorydomain("System Bus")` 的思路一致）。  
-- **桩模块层**：`stubs/` 拦截 **`win-controls`、`crc32`、`encoding`**，避免加载数据包内同名 FFI 实现；**不**再提供 `stubs/tolk.lua`。  
-- **游戏层**：数据根目录（默认 `data/`）下的引擎与 `game/` 等；行为以对照仓库为准；BizHawk 上通过兼容层满足其对 `memory` / `emu` / `event` 的调用习惯。
+- **宿主层**：`pokemon.lua` 解析路径、`tolk` preload → `socket_voice`、`compat_bizhawk`、`bit`/`unpack` 补丁，然后 **`dofile(src/main.lua)`**。  
+- **兼容层**：`compat_bizhawk.lua` 提供 `memory.*` / `event.*` 别名与 **System Bus**。  
+- **引擎层**：`src/main.lua` + `rom_pack_loader` + `auto_walk` 等。  
+- **ROM 层**：`data/game/` 等静态表（无上游 `pokemon.lua` 主循环）。
 
 ---
 
@@ -75,17 +69,15 @@ sequenceDiagram
   participant L as pokemon.lua
   participant C as compat_bizhawk.lua
   participant R as src/data_root.lua
-  participant U as DATA_ROOT/pokemon.lua
+  participant M as src/main.lua
 
   EH->>L: loadfile / dofile（须来自磁盘路径）
-  L->>L: 解析 this_dir、设置 package.path / preload / loadlib hook
+  L->>L: 解析 this_dir、preload tolk、package.path
   L->>R: 解析 POKEMON_ACCESS_DATA_ROOT
-  L->>C: loadfile + 执行
-  C->>C: usememorydomain System Bus、注册 memory.* 别名与 event 钩子映射
-  L->>L: 替换 bit、unpack、math.pow
-  L->>U: dofile(DATA_ROOT/pokemon.lua)
-  U->>U: require a-star / message / …（桩优先）
-  U-->>EH: 主循环 while + emu.frameadvance 等
+  L->>C: compat_bizhawk
+  L->>M: dofile main.lua
+  M->>M: rom_pack_loader + auto_walk 循环
+  M-->>EH: emu.frameadvance
 ```
 
 若从控制台粘贴脚本导致无路径，启动器依赖 **`POKEMON_ACCESS_BIZHAWK_ROOT`** 或 cwd 探测；这与「必须把脚本放在 BizHawk 安装树旁」的发布方式（参考 EmeraldAccess 的 bat 固定工作目录）是同一类工程问题。
@@ -102,7 +94,7 @@ sequenceDiagram
 | `compat_bizhawk.lua` | `memory.readword` → `read_u16_le`、`getregister` → `emu.getregister`、`registerexec` → `event.on_bus_exec` 等。 |
 | 数据包内 `*.lua` | 仍写 VBA 风格地址与 API 名；不感知 BizHawk 域名字符串细节。 |
 
-对照 **PokemonEmeraldAccess** 的 [`Memory.lua`](https://github.com/N0N0CE/PokemonEmeraldAccess)：对方在 Lua 内再包一层按地址高位选 **EWRAM / ROM** 等域；本仓库把「与 VBA 对齐」放在 **compat**，上游保持扁平地址为主，复杂域差异在 [bizhawk-vba-api-map.md](bizhawk-vba-api-map.md) 中逐项说明。
+对照 **PokemonEmeraldAccess** 的 [`Memory.lua`](https://github.com/N0N0CE/PokemonEmeraldAccess)：对方在 Lua 内再包一层按地址高位选 **EWRAM / ROM** 等域；本仓库在 **compat** 中提供扁平地址别名，详见 [bizhawk-host-api.md](bizhawk-host-api.md)。
 
 ### 4.2 输入与音频
 
@@ -115,7 +107,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-  subgraph game["游戏脚本 legacy 或 native"]
+  subgraph game["src/ 引擎"]
     CALL[tolk.output / silence]
   end
 
@@ -148,10 +140,9 @@ flowchart LR
 | 维度 | nuive/pokemon-access | PokemonEmeraldAccess | 本仓库 |
 |------|----------------------|----------------------|--------|
 | 游戏范围 | 多代、多语言表 | 以绿宝石为中心 | **独立新作**；默认 `data/` 全树便于对照，或 `POKEMON_ACCESS_DATA_PATH` 指外部；长期可换自研核心 |
-| 宿主 | VBA-rr | BizHawk + bat 启动控制器 | BizHawk |
-| FFI / Tolk | 宿主 DLL + LuaJIT ffi | 无（语音外置） | **`tolk` 不重载为 ffi**；`win-controls` 等用 `stubs/` 屏蔽数据包内 ffi |
-| 语音通道 | Tolk 等 | Socket + exe + NVDA | **`tolk` 名绑定** → `socket_voice` → Socket（无 Tolk 产品） |
-| 内存抽象 | VBA memory API | 自封装 Memory + 多域 | compat 映射到 BizHawk |
+| 宿主 | VBA-rr | BizHawk + bat 启动控制器 | BizHawk only |
+| 语音 | Tolk DLL | Socket + exe + NVDA | `socket_voice`（`tolk` 仅为模块名） |
+| 内存抽象 | VBA memory API | 自封装 Memory + 多域 | compat_bizhawk |
 
 更细的异同见 [emerald-access-comparison.md](emerald-access-comparison.md)。
 
@@ -163,7 +154,6 @@ flowchart LR
 |------|--------|
 | `pokemon.lua` | 启动 / 环境 / 安全加载顺序 |
 | `compat_bizhawk.lua` | 宿主 API 适配（内存、事件、可选输入） |
-| `stubs/` | `win-controls`、`crc32`、`encoding`（无 FFI） |
 | `data/` | 领域数据与过渡期引擎（与对照仓库根布局一致；可外部覆盖） |
 | `src/` | `data_root.lua`、`socket_voice.lua`、`main.lua`（native）等 |
 | `docs/` | 架构、API 映射、路径、对照说明 |
@@ -189,6 +179,6 @@ flowchart LR
 ## 9. 相关文档
 
 - [rom-config-compatibility.md](rom-config-compatibility.md) — 自研引擎与 pokemon-access 风格 **Rom 包** 的兼容策略  
-- [bizhawk-vba-api-map.md](bizhawk-vba-api-map.md) — API 级对照表  
+- [bizhawk-host-api.md](bizhawk-host-api.md) — BizHawk 宿主 API  
 - [paths.md](paths.md) — 仓库内路径  
 - [emerald-access-comparison.md](emerald-access-comparison.md) — 与 PokemonEmeraldAccess 的对照  

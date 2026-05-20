@@ -39,5 +39,5 @@
 ## 相关本仓库文档
 
 - [architecture.md](architecture.md) — 整体架构（含与本对照的衔接）  
-- [bizhawk-vba-api-map.md](bizhawk-vba-api-map.md) — VBA-rr Lua 与 BizHawk API 对应关系  
+- [bizhawk-host-api.md](bizhawk-host-api.md) — BizHawk 宿主 API 与 compat 层  
 - [paths.md](paths.md) — 本 bundle 内路径说明  

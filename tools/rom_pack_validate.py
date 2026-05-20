@@ -51,7 +51,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--data-root",
         default="data",
-        help="Path to data root containing pokemon.lua and game/ (default: data).",
+        help="Path to data root containing game/ (default: data).",
     )
     parser.add_argument("--game", required=True, help="Game pack name, e.g. emerald.")
     parser.add_argument(
@@ -100,13 +100,6 @@ def validate_pack(
         language=lang,
         platform=platform,
     )
-
-    pokemon_lua = data_root / "pokemon.lua"
-    if not pokemon_lua.exists():
-        report.mark_missing(pokemon_lua)
-        report.warnings.append("data_root is missing pokemon.lua; loader fallback may fail.")
-    else:
-        report.add_checked(pokemon_lua)
 
     base = data_root / "game" / game / lang
     if not base.exists():

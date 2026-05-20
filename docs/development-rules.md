@@ -43,19 +43,19 @@
 
 ## 4. 当前偏差（截至本规范版本）
 
-- 虽已切换为默认 `native`，但仍保留 `legacy` 调试路径；`data/pokemon.lua` 仍可被显式启用，需按计划继续收敛。
-- `compat_bizhawk.lua` 仍承担较多旧接口映射（可作为迁移期手段，但不应成为长期核心）。
+- **M1 已完成：** 已移除 `legacy` 引擎、`stubs/`、上游 `data/pokemon.lua` / `gba.lua` 等（归档于 `_trash/m1-legacy-engine/`）。
+- `compat_bizhawk.lua` 仍提供内存读写字面量别名（ROM 表依赖）；长期可收敛为仅 `memory.read_u*_le` 直调。
 - native 已有自动行走初版（热键触发、卡住重规划、可中断），但仍缺少与真实障碍/完整寻路网格深度联动，覆盖面需继续扩展。
 - ROM 适配工具链已具备 `init` / `validate` / `smoke_test` 的 CLI 雏形，但仍缺少更完整的向导化流程、**ROM profile 选择**与 pret↔expansion 自动 diff。
 - `movement_rules` 已接入 surf/dive 等能力开关雏形，尚未从反编译仓库导出完整 behavior 表，也未区分 expansion profile。
 
 ## 5. 里程碑验收建议
 
-### M1：引擎切换完成
+### M1：引擎切换完成（已完成）
 
-- 默认入口切到自研引擎路径；
-- `legacy` 降级为显式调试开关；
-- 不再将运行旧引擎作为主流程。
+- 入口仅 `dofile(src/main.lua)`；
+- 无 `POKEMON_ACCESS_ENGINE=legacy`；
+- 上游引擎脚本已移出 `data/`。
 
 ### M2：ROM 适配工具链可用
 

@@ -1,5 +1,5 @@
--- compat_bizhawk.lua — patch VBA-rr-style globals when running under BizHawk.
--- Loaded only from pokemon-access-bizhawk/pokemon.lua. No-op on VBA-rr.
+-- compat_bizhawk.lua — BizHawk memory/event aliases used by ROM data tables and src/.
+-- Loaded from pokemon.lua before src/main.lua. No-op if BizHawk APIs are absent.
 
 if not (event and event.on_bus_exec and emu and emu.getregister) then
 	return
@@ -120,12 +120,3 @@ if not emu.platform then
 	end
 end
 
-if input and input.get and not input.read then
-	local input_get = input.get
-	input.read = function()
-		local t = input_get()
-		t.xmouse = nil
-		t.ymouse = nil
-		return t
-	end
-end
