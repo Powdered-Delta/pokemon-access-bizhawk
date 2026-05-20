@@ -30,6 +30,10 @@ This repo is **self-contained**: the game data pack (same root layout as nuive/p
 
 [rom-config-compatibility.md](rom-config-compatibility.md)
 
+## ROM 参考源（工作区，只读）
+
+[rom-reference-sources.md](rom-reference-sources.md) · [pokeemerald-reference.md](pokeemerald-reference.md) · [pokeemerald-expansion-reference.md](pokeemerald-expansion-reference.md)
+
 ## 与同类项目的对照（中文）
 
 [emerald-access-comparison.md](emerald-access-comparison.md)

@@ -14,6 +14,8 @@ assert(type(data_root) == "string" and data_root ~= "", "POKEMON_ACCESS_DATA_ROO
 
 local socket_voice = assert(loadfile(bundle .. "src" .. sep .. "socket_voice.lua"))()
 local rom_pack = assert(loadfile(bundle .. "src" .. sep .. "rom_pack_loader.lua"))()
+local movement_rules_factory = assert(loadfile(bundle .. "src" .. sep .. "movement_rules.lua"))()
+local auto_walk_factory = assert(loadfile(bundle .. "src" .. sep .. "auto_walk.lua"))()
 
 local opts = rawget(_G, "POKEMON_ACCESS_NATIVE_OPTS")
 if type(opts) ~= "table" then
@@ -22,6 +24,21 @@ if type(opts) ~= "table" then
 		data = "en",
 		required_files = { "chars.lua", "memory.lua" },
 		expansion_files = nil,
+		autowalk = {
+			target = nil, -- {x=.., y=..}
+			capabilities = {
+				surf = false,
+				dive = false,
+				waterfall = false,
+				whirlpool = false,
+				cut = false,
+			},
+			start_key = "P",
+			status_key = "O",
+			stuck_threshold = 20,
+			max_replans = 4,
+			allow_map_change = false,
+		},
 	}
 end
 
@@ -40,7 +57,20 @@ if not socket_voice.connected() then
 	)
 end
 
--- Minimal frame loop; replace with game loop / hooks as the native engine grows.
+local movement_rules = movement_rules_factory({
+	env = env,
+	opts = opts.movement or opts.autowalk or {},
+})
+local auto_walk = auto_walk_factory({
+	voice = socket_voice,
+	env = env,
+	movement = movement_rules,
+	opts = opts.autowalk or {},
+})
+socket_voice.output(auto_walk.describe_hotkeys())
+socket_voice.output(movement_rules.describe())
+
 while true do
+	auto_walk.tick()
 	emu.frameadvance()
 end

@@ -76,14 +76,28 @@ flowchart LR
   - 继续用 loader 加载进 `env`，但把「逻辑」逐步迁到 `src/`。  
 - **`game/<game>/main.lua`** 常为游戏特化逻辑，迁移时按作品拆分。
 
+### 5.1 外部 ROM 参考源（工作区）
+
+本工作区可包含 pret **`pokeemerald/`** 与 RHH **`pokeemerald-expansion/`**（建议 expansion 固定 **release tag**），用于辅助绿宝石适配，但**不得**成为运行时依赖。
+
+| 档位 | 参考仓库 | 适用 ROM |
+|------|----------|----------|
+| `vanilla_emerald` | `pokeemerald/` | 官方绿宝石、与 pret 布局一致的改版 |
+| `expansion` | `pokeemerald-expansion/` | 基于 Expansion 的现代 hack / 汉化模板 |
+
+提取的数据应落成本 bundle 的 `data/`、`out/` 或生成配置，并记录来源与版本。
+
+**详细说明：** [rom-reference-sources.md](rom-reference-sources.md)、[pokeemerald-reference.md](pokeemerald-reference.md)、[pokeemerald-expansion-reference.md](pokeemerald-expansion-reference.md)。
+
 ---
 
 ## 6. 切换引擎入口（已实现）
 
 根目录 `pokemon.lua` 启动器支持：
 
-- **`POKEMON_ACCESS_ENGINE=native`** → `dofile(bundle .. "src/main.lua")`，不再 `dofile(data/pokemon.lua)`；**不**注册 Tolk 桩，`require "tolk"` 会报错引导使用 Socket 路径。  
-- 语音由 [`src/socket_voice.lua`](../src/socket_voice.lua) 经 **`comm.socketServerSendBytes`** 发出，协议与 [PokemonEmeraldAccess](https://github.com/N0N0CE/PokemonEmeraldAccess) 的 `voice_string`（命令字节 **2**）对齐；需 **`--socket_ip` / `--socket_port`** 与外部接收进程（见对方 bat）。  
-- 默认 **`legacy`**：仍加载 `data/pokemon.lua` 与 `stubs/tolk` 等，保证现有可玩性。
+- **`POKEMON_ACCESS_ENGINE=native`** → `dofile(bundle .. "src/main.lua")`，不再 `dofile(data/pokemon.lua)`。  
+- 语音由 [`src/socket_voice.lua`](../src/socket_voice.lua) 经 **`comm.socketServerSendBytes`** 发出，协议与 [PokemonEmeraldAccess](https://github.com/N0N0CE/PokemonEmeraldAccess) 的 `voice_string`（命令字节 **2**）对齐；需 **`--socket_ip` / `--socket_port`** 与外部接收进程（见对方 bat）。**legacy** 与 **native** 均通过启动器注册的 **`package.preload["tolk"]`** 把上游脚本里的 `tolk.output` 接到同一套 `socket_voice`（无 Tolk DLL、无 HTTP 语音桩）。  
+- 默认 **`native`**：加载 `src/main.lua`。  
+- **`legacy`** 仅在显式设置 `POKEMON_ACCESS_ENGINE=legacy` 时启用：加载 `data/pokemon.lua`；`stubs/` 仅提供 `win-controls`、`crc32`、`encoding`。
 
 自研逻辑在 **`src/main.lua`** 中扩展；Rom 包仍由 **`rom_pack_loader.lua`** 按 §2 顺序加载。

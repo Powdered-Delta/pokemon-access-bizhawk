@@ -74,12 +74,16 @@ function M.output(s)
 	if console and console.writeline then
 		console.writeline(s)
 	end
-	if _G.POKEMON_ACCESS_NATIVE_VOICE_DEBUG then
+	if rawget(_G, "POKEMON_ACCESS_VOICE_DEBUG") then
 		if console and console.writeline then
 			console.writeline("[socket_voice] connected=" .. tostring(M.connected()))
 		end
 	end
 	M.send_voice(s, 2)
+end
+
+function M.silence()
+	-- No-op: upstream calls tolk.silence(); Emerald controller may add stop-byte later.
 end
 
 return M

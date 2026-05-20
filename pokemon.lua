@@ -112,31 +112,35 @@ _G.POKEMON_ACCESS_DATA_ROOT = data_root
 
 local stubs_dir = this_dir .. "stubs" .. sep
 
+-- No Tolk DLL / no HTTP stub: satisfy `require "tolk"` from data/*.lua with EmeraldAccess-style socket + console only.
+local socket_voice = assert(loadfile(this_dir .. "src" .. sep .. "socket_voice.lua"))()
+package.preload["tolk"] = function()
+	return {
+		output = socket_voice.output,
+		silence = socket_voice.silence,
+	}
+end
+
 local function engine_mode()
 	local e = rawget(_G, "POKEMON_ACCESS_ENGINE")
 	if type(e) == "string" then
-		return e
+		e = e:lower()
+		if e == "native" or e == "legacy" then
+			return e
+		end
 	end
 	e = os.getenv("POKEMON_ACCESS_ENGINE")
 	if type(e) == "string" then
-		return e
+		e = e:lower()
+		if e == "native" or e == "legacy" then
+			return e
+		end
 	end
-	return "legacy"
+	return "native"
 end
 
 local _engine = engine_mode()
-local stub_names
-if _engine == "native" then
-	-- Native path: speech via comm.socketServerSendBytes (PokemonEmeraldAccess style), not Tolk / not HTTP stub.
-	stub_names = { "win-controls", "crc32", "encoding" }
-	package.preload["tolk"] = function()
-		error(
-			"native 引擎不使用 Tolk。请改用 comm.socket（见 src/socket_voice.lua）或改回 POKEMON_ACCESS_ENGINE=legacy。"
-		)
-	end
-else
-	stub_names = { "tolk", "win-controls", "crc32", "encoding" }
-end
+local stub_names = { "win-controls", "crc32", "encoding" }
 for _, name in ipairs(stub_names) do
 	package.preload[name] = function()
 		local path = stubs_dir .. name .. ".lua"
@@ -238,5 +242,10 @@ end
 if _engine == "native" then
 	dofile(this_dir .. "src" .. sep .. "main.lua")
 else
+	local legacy_warn =
+		"[pokemon-access-bizhawk] LEGACY engine enabled (POKEMON_ACCESS_ENGINE=legacy). "
+		.. "This path is for migration/debug only; default development target is native."
+	console.writeline(legacy_warn)
+	pcall(socket_voice.output, "提示：当前使用 legacy 调试模式，默认开发目标是 native。")
 	dofile(data_root .. "pokemon.lua")
 end

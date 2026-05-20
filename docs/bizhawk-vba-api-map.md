@@ -2,7 +2,7 @@
 
 Sources: calls under the data pack (default [`data/`](../data); override with `POKEMON_ACCESS_DATA_PATH`). BizHawk Lua / C# implementation lives in upstream [TASEmulators/BizHawk](https://github.com/TASEmulators/BizHawk) (for example `src/BizHawk.Client.Common/lua`, `Api/Classes/MemoryApi.cs`, and mGBA under `BizHawk.Emulation.Cores`).
 
-In EmuHawk, open **[`pokemon.lua`](../pokemon.lua)** from this repo root (not a bare `data/pokemon.lua` without the launcher). That entry runs [`compat_bizhawk.lua`](../compat_bizhawk.lua), then `dofile`s [`data/pokemon.lua`](../data/pokemon.lua) (or the engine inside `POKEMON_ACCESS_DATA_PATH`). Shims apply when BizHawk-style APIs exist and `memory.getregister` is missing (VBA-rr exposes registers on `memory`; BizHawk uses `emu`).
+In EmuHawk, open **[`pokemon.lua`](../pokemon.lua)** from this repo root (not a bare `data/pokemon.lua` without the launcher). That entry runs [`compat_bizhawk.lua`](../compat_bizhawk.lua), then selects engine by `POKEMON_ACCESS_ENGINE` (**default `native`** → `src/main.lua`; explicit `legacy` → [`data/pokemon.lua`](../data/pokemon.lua), optionally from `POKEMON_ACCESS_DATA_PATH`). Shims apply when BizHawk-style APIs exist and `memory.getregister` is missing (VBA-rr exposes registers on `memory`; BizHawk uses `emu`).
 
 ## Memory reads / writes
 
@@ -51,7 +51,7 @@ mGBA exposes memory callback scope **`"System Bus"`** only ([`MGBAMemoryCallback
 
 EmuHawk’s Lua is **not** LuaJIT: **`require("ffi")` will never work** by adding a DLL into the folder.
 
-For BizHawk, [`pokemon.lua`](../pokemon.lua) registers **`package.preload`** for `tolk`, `win-controls`, `crc32`, and `encoding`, loading **pure Lua** files from [`stubs/`](../stubs/) via `loadfile` paths next to the entry script (so EmuHawk’s cwd does not matter). The same launcher hooks **`package.loadlib`** for `audio.dll` / `luaopen_audio` so `audio.dll` is not required.
+For BizHawk, [`pokemon.lua`](../pokemon.lua) registers **`package.preload["tolk"]`** to return a small table whose **`output` / `silence`** come from [`src/socket_voice.lua`](../src/socket_voice.lua) (**`comm.socketServerSendBytes`**, EmeraldAccess-style; no Tolk DLL). It registers **`win-controls`**, **`crc32`**, and **`encoding`** from **pure Lua** files in [`stubs/`](../stubs/) via `loadfile` next to the entry script (so EmuHawk’s cwd does not matter). The same launcher hooks **`package.loadlib`** for `audio.dll` / `luaopen_audio` so `audio.dll` is not required.
 
 Screen reader, native dialogs, and WAV playback from `audio.dll` are degraded or no-ops until an **External Tool** (or similar) reimplements them.
 

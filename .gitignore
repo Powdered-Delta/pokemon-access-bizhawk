@@ -1,5 +1,28 @@
-__pycache__/
+# Recovery / workspace staging (not versioned)
+temp/
+_trash/
+
+# Python
+companion/.venv/
+**/__pycache__/
 *.pyc
+
+# Local ROM and emulator trees (stay outside or in parent workspace)
+*.gba
+BizHawk/
+BizHawk-2.11-win-x64/
+VBA-RR*/
+vba-rerecording/
+
+# Parent workspace tooling (if present beside this repo)
+mcp-vba-rr-bridge/
+mcp-vba-rr-ipc/
+GBA_Graphics_Editor/
+.claude/
+.codex/
+openspec/
+
+# OS / editor
 Thumbs.db
 Desktop.ini
 .DS_Store
