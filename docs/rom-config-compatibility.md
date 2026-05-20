@@ -87,7 +87,7 @@ flowchart LR
 
 提取的数据应落成本 bundle 的 `data/`、`out/` 或生成配置，并记录来源与版本。
 
-**详细说明：** [rom-reference-sources.md](rom-reference-sources.md)、[pokeemerald-reference.md](pokeemerald-reference.md)、[pokeemerald-expansion-reference.md](pokeemerald-expansion-reference.md)。
+**详细说明：** [rom-reference-sources.md](rom-reference-sources.md)、[pokeemerald-reference.md](pokeemerald-reference.md)、[pokeemerald-expansion-reference.md](pokeemerald-expansion-reference.md)。成品 ROM 核对 `chars.lua` 时见 [rom-hacking-tools-workflow.md](rom-hacking-tools-workflow.md)（外部工具步骤 **未验证**）。
 
 ---
 

@@ -87,6 +87,7 @@ python tools\profile_init.py --sha1 <40位小写hex> --game emerald --kind modde
 - [docs/development-rules.md](docs/development-rules.md)
 - [docs/rom-config-compatibility.md](docs/rom-config-compatibility.md)
 - [docs/rom-reference-sources.md](docs/rom-reference-sources.md)
+- [docs/rom-hacking-tools-workflow.md](docs/rom-hacking-tools-workflow.md) — GBA 改版工具与验证流程（**未验证**）
 - [src/README.md](src/README.md)
 
 ### ROM 工具链（M2）

@@ -9,6 +9,23 @@
 - 运行时依赖必须来自 `pokemon-access-bizhawk/`，不得把参考目录作为必需运行路径。
 - 绿宝石 ROM 资料采用**双轨参考**：pret [pokeemerald](https://github.com/pret/pokeemerald)（官方基线）与 [pokeemerald-expansion](https://github.com/rh-hideout/pokeemerald-expansion)（现代改版模板）；详见 [rom-reference-sources.md](rom-reference-sources.md)。
 
+## 1.1 现阶段范围：绿宝石（Emerald）优先
+
+**当前迭代只做到「官方 / pret 对齐的绿宝石」可用**；其它世代、魔改 ROM、完整「从 ROM 到 profile」的适配 SOP **后续再定**。
+
+| 范围内（现在做） | 范围外（暂缓） |
+|------------------|----------------|
+| `game = emerald`，默认 `data/game/emerald/en/` | 红/蓝、金/银、火红/叶绿等其它 `game/` |
+| `profiles/gen3/emerald/original/` + `default.toml` | 系统化 `modded/`、汉化一键流程文档 |
+| pret `pokeemerald` 作偏移/地图/行为对照 | pret↔expansion 自动 diff 工具 |
+| native：`auto_walk`、`movement_rules`、socket 语音 | 全量朗读子系统（M6）、OCR/companion（M3+） |
+
+**默认运行假设：** 零售绿宝石（美/欧）或与其 **SaveBlock / 内存布局一致** 的版本；`POKEMON_ACCESS_NATIVE_OPTS` 默认 `emerald` / `en`。
+
+**资料来源（实现时）：** 以 bundle 内 `data/game/emerald/en/*.lua` 为主；需要核对偏移时查 `temp/pokeemerald/`（只读，不入库运行时依赖）。
+
+**成品 ROM、无源码时：** 可用外部改版工具（HMA、CrystalTile2 等）辅助核对 `chars.lua` / 字库偏移，流程见 [rom-hacking-tools-workflow.md](rom-hacking-tools-workflow.md)（文中 GUI 步骤标注为 **未验证**）。
+
 ## 2. 引擎与代码来源（必须）
 
 - 除 ROM 配置相关文件外，不直接运行参考项目引擎脚本。
@@ -25,12 +42,11 @@
 - 在 BizHawk（EmuHawk）中可稳定启动、运行、播报。
 - 语音输出与外置接收端协议明确，失败时有可诊断提示（连接状态、错误原因、回退行为）。
 
-### 3.2 汉化 / 魔改 ROM 适配能力
+### 3.2 汉化 / 魔改 ROM 适配能力（绿宝石阶段仅预留）
 
-- 提供面向明眼用户的 ROM 适配工具链（至少具备初始化、校验、回归检查）。
-- 提供可复现的操作流程文档：输入（ROM/配置）→ 处理步骤 → 输出（可运行配置/报告）。
-- 适配流程应支持“新增语言包/魔改地址变化”并输出明确的缺失项与错误项。
-- 适配须声明 **ROM 档位**（`vanilla_emerald` / `expansion-<tag>`），禁止将 pret 对齐的地址表默认用于 Expansion 系 ROM。
+- 工具链已有雏形（`profile_init` / `profile_validate`、`rom_pack_*`）；外部改版工具验证流程见 [rom-hacking-tools-workflow.md](rom-hacking-tools-workflow.md)（**未验证**）。**完整魔改 SOP 与自动化仍后续再写**。
+- 绿宝石阶段：允许为单个 SHA1 手写 `profiles/.../<sha1>.toml` 的 `[ram]` 覆盖，不要求覆盖所有 hack 类型。
+- 将来正式支持魔改时，须声明 **ROM 档位**（`vanilla_emerald` / `expansion-<tag>`），禁止将 pret 对齐的地址表默认用于 Expansion 系 ROM。
 
 ### 3.3 一键自动寻路并走到目标
 
@@ -63,11 +79,11 @@
 - 工具：`profile_validate.py`、`profile_init.py`；既有 `rom_pack_validate.py` / `rom_pack_smoke_test.py`
 - 文档：[rom-profiles-schema.md](rom-profiles-schema.md)
 
-### M3：自动行走闭环
+### M3：自动行走闭环（绿宝石）
 
 - 从目标选择到抵达/失败的完整状态机；
 - 覆盖中断、卡住重规划、异常恢复；
-- 在至少一个标准 ROM 与一个魔改 ROM 上通过回归。
+- 在**官方绿宝石**上通过回归；魔改 ROM 回归列入后续里程碑。
 
 ## 6. 变更约束
 

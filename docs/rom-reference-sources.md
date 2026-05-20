@@ -67,10 +67,18 @@ flowchart TB
 
 禁止：启动器或 `src/main.lua` 运行时 `loadfile` 参考仓库路径。
 
+## 外部改版工具（成品 ROM 验证）
+
+无源码、仅 `.gba` 时，可用社区改版工具辅助核对 **字符字典**（→ `chars.lua`）与 **字库图块偏移**（人工记录）。工具为外部依赖，不入库。
+
+- **[rom-hacking-tools-workflow.md](rom-hacking-tools-workflow.md)** — 工具一览、推荐验证流程、与 bundle 落点对照  
+- **验证状态：** 该文档中的 GUI 操作步骤 **未验证**；仓库内 `tools/rom_pack_*` / `profile_validate.py` 仍以脚本校验为准。
+
 ## 相关文档
 
 - [development-rules.md](development-rules.md) — 项目边界与里程碑  
 - [rom-config-compatibility.md](rom-config-compatibility.md) — Rom 包加载契约  
+- [rom-hacking-tools-workflow.md](rom-hacking-tools-workflow.md) — 改版工具与验证流程（**未验证**）  
 - [pokeemerald-reference.md](pokeemerald-reference.md) — pret 反编译结构摘要  
 - [pokeemerald-expansion-reference.md](pokeemerald-expansion-reference.md) — Expansion 改版模板摘要  
 
