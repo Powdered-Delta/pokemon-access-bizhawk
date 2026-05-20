@@ -13,7 +13,7 @@ assert(type(bundle) == "string" and bundle ~= "", "POKEMON_ACCESS_BUNDLE_ROOT mi
 assert(type(data_root) == "string" and data_root ~= "", "POKEMON_ACCESS_DATA_ROOT missing")
 
 local socket_voice = assert(loadfile(bundle .. "src" .. sep .. "socket_voice.lua"))()
-local rom_pack = assert(loadfile(bundle .. "src" .. sep .. "rom_pack_loader.lua"))()
+local profile_loader = assert(loadfile(bundle .. "src" .. sep .. "profile_loader.lua"))()
 local movement_rules_factory = assert(loadfile(bundle .. "src" .. sep .. "movement_rules.lua"))()
 local auto_walk_factory = assert(loadfile(bundle .. "src" .. sep .. "auto_walk.lua"))()
 
@@ -42,12 +42,23 @@ if type(opts) ~= "table" then
 	}
 end
 
-local ok, env, err = rom_pack.load(data_root, opts)
+local ok, env, profile, err = profile_loader.load(opts, data_root)
 if not ok then
-	error("[native] rom pack load failed: " .. tostring(err))
+	error("[native] profile load failed: " .. tostring(err))
 end
 
-socket_voice.output("Pokemon Access BizHawk：native 引擎已加载 Rom 包 " .. tostring(opts.game) .. "/" .. tostring(opts.data))
+local sha1 = profile.sha1 or profile_loader.get_rom_sha1() or "unknown"
+socket_voice.output(
+	"Pokemon Access BizHawk：已加载 profile "
+		.. tostring(profile.game)
+		.. "/"
+		.. tostring(profile.lang)
+		.. "（"
+		.. tostring(profile.title or profile.profile_kind or "profile")
+		.. "，SHA1 "
+		.. tostring(sha1):sub(1, 8)
+		.. "…）"
+)
 if env.RAM_PLAYER_X ~= nil then
 	socket_voice.output("示例常量 RAM_PLAYER_X = " .. tostring(env.RAM_PLAYER_X))
 end

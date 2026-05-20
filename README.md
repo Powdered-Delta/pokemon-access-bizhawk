@@ -50,13 +50,35 @@ POKEMON_ACCESS_NATIVE_OPTS = {
 | `pokemon.lua` | EmuHawk 入口（仅 native） |
 | `compat_bizhawk.lua` | BizHawk API 兼容 |
 | `src/` | 引擎、`socket_voice`、`rom_pack_loader`、`auto_walk` 等 |
-| `data/game/`、`data/message/`、`data/sounds/` | ROM 配置包（无上游 `pokemon.lua` 引擎） |
+| `profiles/` | ROM profile TOML（按 SHA1 匹配） |
+| `data/game/`、`data/message/`、`data/sounds/` | ROM 配置 Lua 表（由 profile 指向） |
 | `tools/` | ROM 包校验与 M0 整理脚本 |
 | `temp/`、`_trash/` | 本地参考与归档（gitignore） |
 
-### 外部数据路径
+### ROM Profile（TOML，M2）
 
-`POKEMON_ACCESS_DATA_PATH` 须包含 `game/<game>/<lang>/memory.lua`（例如指向 `temp/pokemon-access/` 根目录）。
+按 ROM SHA1 自动选择配置：
+
+```text
+profiles/gen3/emerald/original/<sha1>.toml
+profiles/gen3/emerald/modded/<sha1>.toml
+profiles/gen3/emerald/original/default.toml   # 无匹配 SHA1 时的回退
+```
+
+外置仓库：`POKEMON_ACCESS_ROM_PROFILES_PATH = [[D:\repos\pokemon-access-profiles]]`
+
+校验 / 新建 profile：
+
+```text
+python tools\profile_validate.py --profile profiles\gen3\emerald\original\default.toml
+python tools\profile_init.py --sha1 <40位小写hex> --game emerald --kind modded
+```
+
+详见 [docs/rom-profiles-schema.md](docs/rom-profiles-schema.md)。
+
+### 外部数据路径（可选）
+
+`POKEMON_ACCESS_DATA_PATH` 可覆盖 `data/` 根目录（须含 `game/<game>/<lang>/memory.lua`）。Profile 的 `[data].root` 默认为 bundle 内 `data/`。
 
 ## 文档
 

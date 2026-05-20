@@ -46,7 +46,7 @@
 - **M1 已完成：** 已移除 `legacy` 引擎、`stubs/`、上游 `data/pokemon.lua` / `gba.lua` 等（归档于 `_trash/m1-legacy-engine/`）。
 - `compat_bizhawk.lua` 仍提供内存读写字面量别名（ROM 表依赖）；长期可收敛为仅 `memory.read_u*_le` 直调。
 - native 已有自动行走初版（热键触发、卡住重规划、可中断），但仍缺少与真实障碍/完整寻路网格深度联动，覆盖面需继续扩展。
-- ROM 适配工具链已具备 `init` / `validate` / `smoke_test` 的 CLI 雏形，但仍缺少更完整的向导化流程、**ROM profile 选择**与 pret↔expansion 自动 diff。
+- ROM profile 已支持 SHA1 匹配与 `default.toml` 回退；仍缺少 pret↔expansion 自动 diff、profile 侧车 Lua 目录优先加载。
 - `movement_rules` 已接入 surf/dive 等能力开关雏形，尚未从反编译仓库导出完整 behavior 表，也未区分 expansion profile。
 
 ## 5. 里程碑验收建议
@@ -57,11 +57,11 @@
 - 无 `POKEMON_ACCESS_ENGINE=legacy`；
 - 上游引擎脚本已移出 `data/`。
 
-### M2：ROM 适配工具链可用
+### M2：ROM 适配工具链可用（已完成）
 
-- 提供至少 3 个命令：初始化模板、配置校验、最小回归；
-- 输出机器可读报告（JSON）+ 人类可读摘要；
-- 文档提供从 0 到可运行的步骤。
+- TOML profile：`profiles/` + `POKEMON_ACCESS_ROM_PROFILES_PATH` + [`src/profile_loader.lua`](../src/profile_loader.lua)
+- 工具：`profile_validate.py`、`profile_init.py`；既有 `rom_pack_validate.py` / `rom_pack_smoke_test.py`
+- 文档：[rom-profiles-schema.md](rom-profiles-schema.md)
 
 ### M3：自动行走闭环
 

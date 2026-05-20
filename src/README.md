@@ -7,6 +7,8 @@
 | 文件 | 作用 |
 |------|------|
 | [`data_root.lua`](data_root.lua) | 解析 `data/` 或 `POKEMON_ACCESS_DATA_PATH`（须含 `game/emerald/en/memory.lua`） |
+| [`profile_loader.lua`](profile_loader.lua) | 按 `gameinfo.getromhash()` 选 TOML profile，再调 `rom_pack_loader` |
+| [`profile_toml.lua`](profile_toml.lua) | 纯 Lua TOML 子集解析 |
 | [`rom_pack_loader.lua`](rom_pack_loader.lua) | 按约定顺序加载 Rom 配置到隔离 `env` |
 | [`main.lua`](main.lua) | 主循环：Rom 包 + `auto_walk` + `socket_voice` |
 | [`socket_voice.lua`](socket_voice.lua) | Socket 语音（命令字节 2，无 Tolk DLL） |

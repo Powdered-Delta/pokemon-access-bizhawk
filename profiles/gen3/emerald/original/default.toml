@@ -1,0 +1,33 @@
+# Fallback profile when no <rom_sha1>.toml matches gameinfo.getromhash().
+# Copy this file to <your_sha1>.toml after confirming hash in EmuHawk console:
+#   print(gameinfo.getromhash())
+
+[meta]
+schema_version = 1
+platform = "gba"
+game = "emerald"
+language = "en"
+kind = "original"
+title = "Pokemon Emerald (default pack)"
+
+[data]
+# Paths relative to pokemon-access-bizhawk bundle root
+root = "data"
+game = "emerald"
+lang = "en"
+
+[load]
+required_files = ["chars.lua", "memory.lua"]
+# expansion_files = ["cfru"]
+
+# Optional RAM overrides (hex). Unset keys come from memory.lua in the data pack.
+[ram]
+# RAM_SAVEBLOCK1_POINTER = 0x3005d8c
+# RAM_PLAYER_X = 0
+# RAM_PLAYER_Y = 2
+# RAM_IN_BATTLE = 0x30026F9
+# RAM_MAP_LAYOUT = 0x3005dc0
+
+[movement]
+# Surf / dive gates for native pathfinding (capabilities still set in POKEMON_ACCESS_NATIVE_OPTS)
+require_badges = true

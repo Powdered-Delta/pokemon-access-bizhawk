@@ -28,7 +28,13 @@ return function(deps)
 		return default
 	end
 
-	local require_badges = truthy(env_or_opt("require_badges", true))
+	local profile = rawget(_G, "POKEMON_ACCESS_PROFILE")
+	local profile_move = profile and profile.toml and profile.toml.movement
+	local default_badges = true
+	if type(profile_move) == "table" and profile_move.require_badges ~= nil then
+		default_badges = truthy(profile_move.require_badges)
+	end
+	local require_badges = truthy(env_or_opt("require_badges", default_badges))
 
 	local function has_capability(name)
 		local v = caps[name]
