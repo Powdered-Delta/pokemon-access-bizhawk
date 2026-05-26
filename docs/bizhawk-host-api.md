@@ -40,6 +40,17 @@
 
 说明：`input.get()` 返回的键名多为 **首字母大写**（如 `"Shift"`、`"K"`），本仓库 `src/input_keys.lua` 会转成小写再匹配。
 
+### 与自动行走冲突的默认热键
+
+BizHawk 默认（见 `BizHawk/src/BizHawk.Client.Common/config/Binding.cs`）：
+
+| 键 | 功能 |
+|----|------|
+| F1–F10 | 读档槽 1–10 |
+| Shift+F1–F10 | 存档槽 1–10 |
+
+本仓库自动行走默认 **G**，避免占用 F6（读档槽 6）。
+
 发行版自带脚本示例：`BizHawk-2.11-win-x64/Lua/GBA/`、`Input_Display.lua`（鼠标/键位显示）。
 
 ## 历史文档

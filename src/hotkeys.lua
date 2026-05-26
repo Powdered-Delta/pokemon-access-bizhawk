@@ -86,7 +86,7 @@ return function(deps)
 	end
 
 	function M.describe()
-		local walk_key = "F6"
+		local walk_key = "G"
 		if auto_walk and type(auto_walk.describe_hotkeys) == "function" then
 			local d = auto_walk.describe_hotkeys()
 			local w = d:match("([^%s]+) 启动")
@@ -97,7 +97,7 @@ return function(deps)
 		return table.concat({
 			"上游热键：M 地图名，J/K/L 上一项/当前/下一项，Shift+J/L 切换列表筛选，",
 			"Shift+K 将当前项设为自动行走目标，T 文本（待移植），P 播报路径，Shift+P 秘传模式。",
-			"自动行走：" .. walk_key .. " 启动或取消，O 状态，ESC 或方向键停止。",
+			"自动行走：" .. walk_key .. " 绕行启动，Shift+" .. walk_key .. " 允许经 NPC，O 状态，ESC 停止。",
 		}, "")
 	end
 

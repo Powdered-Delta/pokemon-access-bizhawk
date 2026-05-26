@@ -20,9 +20,9 @@ if not exist "%ROM%" (
 
 set "POKEMON_ACCESS_BIZHAWK_ROOT=%BUNDLE%"
 echo Starting Pokemon Access (native)...
-echo   Set target before play, e.g. in pokemon.lua or launcher:
-echo     POKEMON_ACCESS_AUTO_WALK_TARGET=10,8
-echo   Hotkeys: M map, J/K/L list, P path speak, F6 auto-walk, O status.
+echo   Auto-walk: Shift+K set target, or G with a list item that has x,y.
+echo   Optional: POKEMON_ACCESS_AUTO_WALK_TARGET=10,8
+echo   Hotkeys: M map, J/K/L list, P path, G auto-walk avoid NPCs, Shift+G allow battle, O status.
 
 "%EMU%" --rom="%ROM%" --lua="%LUA%" --socket_ip=127.0.0.1 --socket_port=12345
 exit /b %ERRORLEVEL%

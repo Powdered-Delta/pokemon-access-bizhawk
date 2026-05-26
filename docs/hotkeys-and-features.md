@@ -2,7 +2,7 @@
 
 本文对照 [nuive/pokemon-access](https://github.com/nuive/pokemon-access) 上游热键，说明 **pokemon-access-bizhawk** 原生引擎（`src/main.lua`）的当前实现状态。
 
-> **自动行走（M3）** 与上游 **P = 播路径** 冲突：上游 `P` 用于「播报到当前地图列表项的路径」；自动行走默认改为 **`F6`**（可在 `POKEMON_ACCESS_NATIVE_OPTS.autowalk.start_key` 修改）。
+> **自动行走（M3）** 与上游 **P = 播路径** 分开：上游 `P` 播报方向序列；自动行走默认 **`G`**（`autowalk.start_key` 可改）。**不要用 F6**：BizHawk 默认 F6 = 读档槽 6。
 
 ## 上游热键一览
 
@@ -16,9 +16,9 @@
 | **Shift+L** | 切换列表筛选（下一类） | ✅ |
 | **Shift+K** | 将 **K 当前项** 设为自动行走目标（须该项有 x,y） | ✅ 原生扩展 |
 | **T** | 朗读对话框 / 窗口文本 | ⏳ 占位提示，待移植 `get_textbox` |
-| **P** | 播报到**当前项**的行走方向序列 | ✅ BFS 简化版（`pathfind_voice`） |
+| **P** | 播报到**当前项**的行走方向序列 | ✅ 与 G 共用 `path_grid` 遮罩（`pathfind_voice`） |
 | **Shift+P** | 切换寻路是否考虑秘传（HM） | ⚠️ 仅播报模式切换，尚未影响 BFS 代价 |
-| **P**（本仓库原 M3） | 自动行走启动 | 改为 **`F6`**（默认） |
+| （原 M3 用 P） | 自动行走启动 | 现为 **`G`**（默认） |
 | **O** | 自动行走状态 | ✅ |
 | **ESC / 方向键** | 停止自动行走 | ✅ |
 
@@ -28,12 +28,13 @@
 
 | 键 | 功能 |
 |----|------|
-| **F6**（默认） | 启动 / 取消自动行走到配置目标 |
+| **G**（默认） | 启动 / 取消；绕行 NPC、传送点、楼梯地砖 |
+| **Shift+G** | 同上，但允许路径经过 NPC 格（可能进战斗） |
 | **O** | 播报状态、坐标、剩余步数 |
 | **ESC** | 强制停止 |
 | **方向键** | 手动接管并停止 |
 
-目标坐标见 [m3-autowalk.md](m3-autowalk.md)（`autowalk.target` 或 `POKEMON_ACCESS_AUTO_WALK_TARGET`）。
+目标见 [m3-autowalk.md](m3-autowalk.md)：**Shift+K**、直接 **G**（列表项有坐标）、或 `autowalk.target` / `POKEMON_ACCESS_AUTO_WALK_TARGET`。
 
 ## 配置示例
 
@@ -43,7 +44,7 @@ POKEMON_ACCESS_NATIVE_OPTS = {
   data = "en",
   autowalk = {
     target = { x = 10, y = 8 },
-    start_key = "F6",
+    start_key = "G",
     status_key = "O",
   },
 }

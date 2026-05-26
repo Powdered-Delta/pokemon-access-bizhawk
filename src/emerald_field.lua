@@ -73,6 +73,39 @@ return function(deps)
 		return false
 	end
 
+	local function is_hole_tile(tile_type)
+		if type(env.HOLE_TILES) ~= "table" then
+			return false
+		end
+		for _, v in pairs(env.HOLE_TILES) do
+			if tile_type == v then
+				return true
+			end
+		end
+		return false
+	end
+
+	local function read_block_at(x, y)
+		if type(env.RAM_MAP_LAYOUT) ~= "number" then
+			return nil
+		end
+		local width = memory.readdword(env.RAM_MAP_LAYOUT + (env.RAM_MAP_WIDTH or 0))
+		local ptr = memory.readdword(env.RAM_MAP_LAYOUT + (env.RAM_MAP_BLOCKS or 8))
+		if not width or not ptr or ptr == 0 then
+			return nil
+		end
+		local offset = ((y + 7) * (width * 2)) + ((x + 7) * 2)
+		return memory.readword(ptr + offset)
+	end
+
+	local function metatile_at(x, y)
+		local block = read_block_at(x, y)
+		if block == nil then
+			return nil
+		end
+		return block & 0x3FF
+	end
+
 	local function get_blocks_type()
 		if type(env.get_blocks_type) == "function" then
 			return env.get_blocks_type()
@@ -118,21 +151,32 @@ return function(deps)
 			local x = memory.readword(ptr)
 			local y = memory.readword(ptr + 2)
 			if check_coordinates_on_screen(x, y) then
-				local mapid = memory.readbyte(ptr + 7) * 256 + memory.readbyte(ptr + 6)
-				if mapid == 0x7F7F then
-					local dynamic_warp = memory.readdword(env.RAM_SAVEBLOCK1_POINTER) + (env.RAM_DYNAMIC_WARP or 0)
-					mapid = memory.readbyte(dynamic_warp) * 256 + memory.readbyte(dynamic_warp + 1)
-				end
-				local name = "Warp " .. i
-				if type(env.get_map_name) == "function" then
-					local mapname = env.get_map_name(mapid)
-					if mapname ~= "" then
-						name = mapname
+				local mt = metatile_at(x, y)
+				if mt == nil or is_warp_tile(mt) then
+					local mapid = memory.readbyte(ptr + 7) * 256 + memory.readbyte(ptr + 6)
+					if mapid == 0x7F7F then
+						local dynamic_warp = memory.readdword(env.RAM_SAVEBLOCK1_POINTER) + (env.RAM_DYNAMIC_WARP or 0)
+						mapid = memory.readbyte(dynamic_warp) * 256 + memory.readbyte(dynamic_warp + 1)
 					end
+					local name = "Warp " .. i
+					if type(env.get_map_name) == "function" then
+						local mapname = env.get_map_name(mapid)
+						if mapname ~= "" then
+							name = mapname
+						end
+					end
+					local warp = {
+						x = x,
+						y = y,
+						name = name,
+						type = "warp",
+						id = "warp_" .. i,
+						hazard = "step_trigger",
+						ignorable = false,
+					}
+					warp.name = format_obj_name(current_mapid, warp)
+					results[#results + 1] = warp
 				end
-				local warp = { x = x, y = y, name = name, type = "warp", id = "warp_" .. i }
-				warp.name = format_obj_name(current_mapid, warp)
-				results[#results + 1] = warp
 			end
 			ptr = ptr + 8
 		end
@@ -158,6 +202,8 @@ return function(deps)
 					name = message.translate("signpost") .. i,
 					type = "signpost",
 					id = "signpost_" .. i,
+					hazard = "interact_adjacent",
+					ignorable = false,
 				}
 				post.name = format_obj_name(mapid, post)
 				results[#results + 1] = post
@@ -192,9 +238,12 @@ return function(deps)
 						x = x,
 						y = y,
 						sprite = sprite,
+						movement = movement,
 						name = name,
 						type = "object",
 						id = "object_" .. i,
+						hazard = "occupies_tile",
+						ignorable = false,
 					}
 					object.name = format_obj_name(mapid, object)
 					results[#results + 1] = object
@@ -286,6 +335,13 @@ return function(deps)
 	return {
 		get_map_id = get_map_id,
 		get_player_xy = get_player_xy,
+		get_map_dimensions = get_map_dimensions,
+		get_warps = get_warps,
+		get_signposts = get_signposts,
+		get_objects = get_objects,
+		is_warp_tile = is_warp_tile,
+		is_hole_tile = is_hole_tile,
+		read_block_at = read_block_at,
 		get_map_name = function()
 			local id = get_map_id()
 			if id and type(env.get_map_name) == "function" then

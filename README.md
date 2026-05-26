@@ -32,16 +32,17 @@
 | P | 播报到当前项的路径（方向序列） |
 | Shift+P | 寻路秘传模式切换（播报） |
 | T | 文本朗读（**待移植**） |
-| **F6** | 自动行走 启动/取消（原 M3 用 P，已与上游 P 错开） |
+| **G** | 自动行走（绕行 NPC/楼梯/传送点） |
+| **Shift+G** | 自动行走（允许经过 NPC，可能进战斗） |
 | O | 自动行走状态 |
 
 详见 [docs/hotkeys-and-features.md](docs/hotkeys-and-features.md)、[docs/m3-autowalk.md](docs/m3-autowalk.md)。
 
 ## 自动行走（native）
 
-- 默认 **`F6`** 启动/取消，`O` 状态，`ESC` 停止
-- 目标：`POKEMON_ACCESS_NATIVE_OPTS.autowalk.target` 或 `POKEMON_ACCESS_AUTO_WALK_TARGET=x,y`
-- BFS 网格规划 + `joypad.set`；战斗/菜单/对话**暂停**后可自动继续；ESC/方向键停止
+- **`G`** 绕行启动，**`Shift+G`** 允许经 NPC；**`O`** 状态；**`ESC`** 停止
+- 目标：**Shift+K**、列表项 + **G**，或 `autowalk.target` / `POKEMON_ACCESS_AUTO_WALK_TARGET`
+- BFS + [`path_grid`](src/path_grid.lua) 遮罩；**P** 播报与 **G** 路径一致；战斗/菜单/对话可暂停后继续
 
 示例：
 
@@ -53,7 +54,7 @@ POKEMON_ACCESS_NATIVE_OPTS = {
   autowalk = {
     target = { x = 10, y = 8 },
     capabilities = { surf = true },
-    start_key = "F6",
+    start_key = "G",
     status_key = "O",
   },
 }

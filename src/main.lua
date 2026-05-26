@@ -18,6 +18,7 @@ local movement_rules_factory = assert(loadfile(bundle .. "src" .. sep .. "moveme
 local auto_walk_factory = assert(loadfile(bundle .. "src" .. sep .. "auto_walk.lua"))()
 local emerald_field_factory = assert(loadfile(bundle .. "src" .. sep .. "emerald_field.lua"))()
 local map_navigation_factory = assert(loadfile(bundle .. "src" .. sep .. "map_navigation.lua"))()
+local path_grid_factory = assert(loadfile(bundle .. "src" .. sep .. "path_grid.lua"))()
 local pathfind_voice_factory = assert(loadfile(bundle .. "src" .. sep .. "pathfind_voice.lua"))()
 local hotkeys_factory = assert(loadfile(bundle .. "src" .. sep .. "hotkeys.lua"))()
 local input_keys = assert(loadfile(bundle .. "src" .. sep .. "input_keys.lua"))()
@@ -38,13 +39,14 @@ if type(opts) ~= "table" then
 				whirlpool = false,
 				cut = false,
 			},
-			start_key = "F6",
+			start_key = "G",
 			status_key = "O",
 			stuck_threshold = 20,
 			max_replans = 4,
 			allow_map_change = false,
 			pause_on_scene = true,
 			resume_after_scene = true,
+			npc_policy = "avoid",
 		},
 	}
 end
@@ -79,12 +81,6 @@ local movement_rules = movement_rules_factory({
 	env = env,
 	opts = opts.movement or opts.autowalk or {},
 })
-local auto_walk = auto_walk_factory({
-	voice = socket_voice,
-	env = env,
-	movement = movement_rules,
-	opts = opts.autowalk or {},
-})
 local field = emerald_field_factory({
 	env = env,
 	message = rawget(_G, "message"),
@@ -93,6 +89,19 @@ local map_nav = map_navigation_factory({
 	voice = socket_voice,
 	field = field,
 	message = rawget(_G, "message"),
+})
+local path_grid = path_grid_factory({
+	env = env,
+	field = field,
+	movement = movement_rules,
+})
+local auto_walk = auto_walk_factory({
+	voice = socket_voice,
+	env = env,
+	movement = movement_rules,
+	map_nav = map_nav,
+	path_grid = path_grid,
+	opts = opts.autowalk or {},
 })
 local pathfind = pathfind_voice_factory({
 	voice = socket_voice,

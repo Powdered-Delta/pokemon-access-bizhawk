@@ -5,6 +5,8 @@ return function(deps)
 	local voice = assert(deps.voice, "auto_walk: deps.voice missing")
 	local env = assert(deps.env, "auto_walk: deps.env missing")
 	local movement = assert(deps.movement, "auto_walk: deps.movement missing")
+	local map_nav = deps.map_nav
+	local path_grid = deps.path_grid
 	local opts = deps.opts or {}
 
 	local M = {}
@@ -28,18 +30,22 @@ return function(deps)
 		expect_y = nil,
 		pause_reason = nil,
 		pause_announced = false,
+		npc_policy = "avoid",
 	}
+	local pending_npc_policy = nil
 	local last_hotkeys = {}
 	local joypad_mode = nil
 
 	local cfg = {
-		start_key = tostring(opts.start_key or "P"),
+		start_key = tostring(opts.start_key or "G"),
 		status_key = tostring(opts.status_key or "O"),
 		stuck_threshold = tonumber(opts.stuck_threshold) or 20,
 		max_replans = tonumber(opts.max_replans) or 4,
 		allow_map_change = opts.allow_map_change == true,
 		pause_on_scene = opts.pause_on_scene ~= false,
 		resume_after_scene = opts.resume_after_scene ~= false,
+		npc_policy = (opts.npc_policy == "allow_battle") and "allow_battle" or "avoid",
+		battle_start_combo = opts.battle_start_combo ~= false,
 	}
 	local DIRS = {
 		{ key = "Up", dx = 0, dy = -1 },
@@ -61,6 +67,38 @@ return function(deps)
 			end
 		end
 		return nil, nil
+	end
+
+	local function target_from_map_list()
+		if type(map_nav) ~= "table" or type(map_nav.get_current_object) ~= "function" then
+			return nil, nil
+		end
+		if type(map_nav.on_map) == "function" and not map_nav.on_map() then
+			return nil, nil
+		end
+		local obj = map_nav.get_current_object()
+		if obj and type(obj.x) == "number" and type(obj.y) == "number" then
+			return math.floor(obj.x), math.floor(obj.y)
+		end
+		return nil, nil
+	end
+
+	--- Configured target, else current J/K/L list item with x,y.
+	local function resolve_target()
+		local tx, ty = get_target()
+		if tx ~= nil and ty ~= nil then
+			return tx, ty, false
+		end
+		tx, ty = target_from_map_list()
+		if tx ~= nil and ty ~= nil then
+			return tx, ty, true
+		end
+		return nil, nil, false
+	end
+
+	local function persist_target(tx, ty)
+		opts.target = { x = tx, y = ty }
+		rawset(_G, "POKEMON_ACCESS_AUTO_WALK_TARGET", string.format("%d,%d", tx, ty))
 	end
 
 	local function normalize_keys(kbd)
@@ -267,7 +305,7 @@ return function(deps)
 		return steps
 	end
 
-	local function plan_steps(start_x, start_y, dest_x, dest_y)
+	local function plan_steps(start_x, start_y, dest_x, dest_y, npc_policy)
 		local width, height = read_map_dimensions()
 		local ptr = read_map_block_pointer()
 		if not width or not height or not ptr or ptr == 0 then
@@ -278,6 +316,12 @@ return function(deps)
 		end
 		if dest_x < 0 or dest_y < 0 or dest_x >= width or dest_y >= height then
 			return nil, "target out of map bounds"
+		end
+
+		local policy = (npc_policy == "allow_battle") and "allow_battle" or state.npc_policy or cfg.npc_policy
+		local hazard_ctx = nil
+		if path_grid and type(path_grid.new_context) == "function" then
+			hazard_ctx = path_grid.new_context(start_x, start_y, dest_x, dest_y, policy)
 		end
 
 		local function idx(x, y)
@@ -308,6 +352,11 @@ return function(deps)
 					if not visited[nidx] then
 						local next_block = map_read_block(ptr, width, nx, ny)
 						local blocked = movement.is_transition_blocked(current_block, next_block)
+						if not blocked and hazard_ctx and path_grid.is_hazard_blocked then
+							if path_grid.is_hazard_blocked(hazard_ctx, nx, ny, next_block) then
+								blocked = true
+							end
+						end
 						if not blocked then
 							visited[nidx] = true
 							parent[nidx] = { x = x, y = y, key = dir.key }
@@ -322,8 +371,18 @@ return function(deps)
 		return nil, "no path found"
 	end
 
+	local function plan_failure_message(err)
+		if err == "no path found" and state.npc_policy == "avoid" then
+			return "无法绕行到达目标。可按 Shift+G 尝试允许经过 NPC（可能进战斗）。"
+		end
+		if err == "no path found" then
+			return "无法规划到目标的路径。"
+		end
+		return "无法规划到目标的路径。"
+	end
+
 	local function start_or_replan(from_x, from_y)
-		local steps, err = plan_steps(from_x, from_y, state.target_x, state.target_y)
+		local steps, err = plan_steps(from_x, from_y, state.target_x, state.target_y, state.npc_policy)
 		if not steps or #steps == 0 then
 			return false, err or "no path"
 		end
@@ -424,13 +483,40 @@ return function(deps)
 		console.writeline("[native:auto-walk] resumed")
 	end
 
+	local function policy_announce()
+		if path_grid and type(path_grid.describe_policy) == "function" then
+			return path_grid.describe_policy(state.npc_policy)
+		end
+		if state.npc_policy == "allow_battle" then
+			return "避开传送点与楼梯；NPC：可能进战斗"
+		end
+		return "避开传送点、楼梯与 NPC 占格"
+	end
+
+	local function start_with_policy(npc_policy)
+		pending_npc_policy = (npc_policy == "allow_battle") and "allow_battle" or "avoid"
+		start()
+	end
+
 	local function start()
-		local tx, ty = get_target()
+		if pending_npc_policy then
+			state.npc_policy = pending_npc_policy
+			pending_npc_policy = nil
+		else
+			state.npc_policy = cfg.npc_policy
+		end
+		local tx, ty, from_list = resolve_target()
 		if tx == nil or ty == nil then
 			voice.output(
-				"未配置自动行走目标，请设置 POKEMON_ACCESS_NATIVE_OPTS.autowalk.target 或 POKEMON_ACCESS_AUTO_WALK_TARGET=x,y。"
+				"未设置自动行走目标。请先在地图上按 Shift+K 将当前列表项设为目标，"
+					.. "或用 J、K、L 选中带坐标的项后直接按 G；"
+					.. "也可在配置里设置 autowalk.target 或 POKEMON_ACCESS_AUTO_WALK_TARGET=x,y。"
+					.. "注意：BizHawk 默认 F6 为读档槽 6，本功能请用 G 键。"
 			)
 			return
+		end
+		if from_list then
+			persist_target(tx, ty)
 		end
 		local x, y = read_pos()
 		if x == nil or y == nil then
@@ -461,11 +547,12 @@ return function(deps)
 
 		local ok, perr = start_or_replan(x, y)
 		if not ok then
-			stop("initial plan failed: " .. tostring(perr), "无法规划到目标的路径。")
+			stop("initial plan failed: " .. tostring(perr), plan_failure_message(perr))
 			return
 		end
 		state.phase = PHASE_WALKING
-		voice.output(string.format("自动行走启动，目标坐标 %d %d。", tx, ty))
+		local prefix = from_list and "使用当前列表项，" or ""
+		voice.output(string.format("%s自动行走启动，目标 %d %d。%s。", prefix, tx, ty, policy_announce()))
 	end
 
 	local function status()
@@ -609,6 +696,11 @@ return function(deps)
 		local keys = normalize_keys(input.get and input.get() or {})
 
 		if is_hotkey_edge(keys, cfg.start_key) then
+			if cfg.battle_start_combo and keys.shift == true then
+				pending_npc_policy = "allow_battle"
+			else
+				pending_npc_policy = "avoid"
+			end
 			if state.phase ~= PHASE_IDLE then
 				stop("cancelled by user", "自动行走已取消。")
 			else
@@ -644,10 +736,15 @@ return function(deps)
 
 	function M.describe_hotkeys()
 		return string.format(
-			"自动行走：%s 启动或取消，%s 播报状态，ESC 或方向键停止；战斗/菜单/对话会暂停并可自动继续。地图热键见启动播报（M/J/K/L/P）。",
+			"自动行走：%s 绕行 NPC 启动或取消，Shift+%s 允许经过 NPC，%s 播报状态，ESC 或方向键停止。",
+			cfg.start_key,
 			cfg.start_key,
 			cfg.status_key
 		)
+	end
+
+	function M.start_with_policy(npc_policy)
+		start_with_policy(npc_policy)
 	end
 
 	function M.get_phase()
@@ -661,8 +758,7 @@ return function(deps)
 			return false
 		end
 		x, y = math.floor(x), math.floor(y)
-		opts.target = { x = x, y = y }
-		rawset(_G, "POKEMON_ACCESS_AUTO_WALK_TARGET", string.format("%d,%d", x, y))
+		persist_target(x, y)
 		local msg = string.format("已设自动行走目标 %d %d。", x, y)
 		if type(label) == "string" and label ~= "" then
 			msg = msg .. " " .. label
@@ -687,7 +783,11 @@ return function(deps)
 		local tx, ty = state.target_x, state.target_y
 		state.target_x = math.floor(dest_x)
 		state.target_y = math.floor(dest_y)
-		local steps, err = plan_steps(math.floor(start_x), math.floor(start_y), state.target_x, state.target_y)
+		local policy = cfg.npc_policy
+		if state.phase ~= PHASE_IDLE and state.npc_policy then
+			policy = state.npc_policy
+		end
+		local steps, err = plan_steps(math.floor(start_x), math.floor(start_y), state.target_x, state.target_y, policy)
 		state.target_x, state.target_y = tx, ty
 		return steps, err
 	end
