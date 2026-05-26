@@ -271,9 +271,9 @@ else
 mapid = mapid -2
 end
 end
-if names[mapid] ~= nil and names[mapid]["map"] ~= nil then
+if type(names) == "table" and names[mapid] ~= nil and names[mapid]["map"] ~= nil then
 return format_names(names[mapid]["map"])
-elseif maps[mapid] ~= nil then
+elseif type(maps) == "table" and maps[mapid] ~= nil then
 return format_names(maps[mapid])
 else
 return message.translate("map") .. mapid

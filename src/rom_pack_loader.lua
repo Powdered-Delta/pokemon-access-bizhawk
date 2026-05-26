@@ -76,6 +76,15 @@ function M.load(data_root, opts)
 	end
 
 	local env = make_rom_env()
+	env.names = {}
+	local names_path = path_join(data_root, "names_" .. game .. "_" .. data .. ".lua")
+	do
+		local f = io.open(names_path, "rb")
+		if f then
+			f:close()
+			run_file(env, names_path)
+		end
+	end
 	local base = path_join(data_root, "game", sep, game, sep, data, sep)
 
 	for _, name in ipairs(required) do
