@@ -105,8 +105,7 @@ if this_dir:sub(-1) ~= "/" and this_dir:sub(-1) ~= "\\" then
 end
 
 _G.POKEMON_ACCESS_BUNDLE_ROOT = this_dir
-local get_data_root = assert(loadfile(this_dir .. "src" .. sep .. "data_root.lua"))
-local data_root = get_data_root()
+local data_root = assert(loadfile(this_dir .. "src" .. sep .. "data_root.lua"))()
 _G.POKEMON_ACCESS_DATA_ROOT = data_root
 
 -- Legacy module name "tolk" → socket speech (EmeraldAccess-style bytes, not Tolk DLL).
