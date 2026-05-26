@@ -211,6 +211,9 @@ function M.load(opts, fallback_data_root)
 
 	apply_ram_overrides(env, profile.ram)
 
+	local bootstrap = assert(loadfile(bundle .. "src" .. sep .. "rom_env_bootstrap.lua"))()
+	bootstrap(env)
+
 	local meta = {
 		path = profile_path,
 		sha1 = matched_sha1 or sha1,

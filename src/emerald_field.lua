@@ -289,7 +289,20 @@ return function(deps)
 		get_map_name = function()
 			local id = get_map_id()
 			if id and type(env.get_map_name) == "function" then
-				return env.get_map_name(id)
+				local ok, result = pcall(env.get_map_name, id)
+				if ok and type(result) == "string" then
+					return result
+				end
+				if console and console.writeline then
+					console.writeline("[emerald_field] get_map_name failed: " .. tostring(result))
+				end
+			end
+			if type(env.maps) == "table" and env.maps[id] then
+				local n = env.maps[id]
+				if type(env.format_names) == "function" then
+					return env.format_names(n)
+				end
+				return tostring(n)
 			end
 			return message.translate("map") .. tostring(id)
 		end,

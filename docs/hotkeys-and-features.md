@@ -51,8 +51,11 @@ POKEMON_ACCESS_NATIVE_OPTS = {
 ## 启动与说明
 
 1. EmuHawk 打开 [`pokemon.lua`](../pokemon.lua)。  
-2. 加载成功后会播报热键摘要（`hotkeys.describe()`）。  
-3. 户外大地图：先 **K** 听当前项，**J/L** 切换，**P** 听路径，**M** 听地图名。
+2. 加载 profile 后会执行 [`src/rom_env_bootstrap.lua`](../src/rom_env_bootstrap.lua)，补齐 `rse.lua` 在上游里由 `gba.lua` / `pokemon.lua` 提供的函数（如 `get_custom_name`、`check_window_present`）。  
+3. 加载成功后会播报热键摘要（`hotkeys.describe()`）。  
+4. 户外大地图：先 **K** 听当前项，**J/L** 切换，**P** 听路径，**M** 听地图名。
+
+离线自检（粗筛 `rse.lua` 外部依赖）：`python tools/rom_env_bootstrap_check.py`
 
 ## 已知差异（相对上游）
 
