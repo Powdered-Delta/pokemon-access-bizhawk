@@ -22,7 +22,7 @@ set "POKEMON_ACCESS_BIZHAWK_ROOT=%BUNDLE%"
 echo Starting Pokemon Access (native)...
 echo   Set target before play, e.g. in pokemon.lua or launcher:
 echo     POKEMON_ACCESS_AUTO_WALK_TARGET=10,8
-echo   Hotkeys: P start/cancel, O status, ESC stop while walking.
+echo   Hotkeys: M map, J/K/L list, P path speak, F6 auto-walk, O status.
 
 "%EMU%" --rom="%ROM%" --lua="%LUA%" --socket_ip=127.0.0.1 --socket_port=12345
 exit /b %ERRORLEVEL%

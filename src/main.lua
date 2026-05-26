@@ -16,6 +16,11 @@ local socket_voice = assert(loadfile(bundle .. "src" .. sep .. "socket_voice.lua
 local profile_loader = assert(loadfile(bundle .. "src" .. sep .. "profile_loader.lua"))()
 local movement_rules_factory = assert(loadfile(bundle .. "src" .. sep .. "movement_rules.lua"))()
 local auto_walk_factory = assert(loadfile(bundle .. "src" .. sep .. "auto_walk.lua"))()
+local emerald_field_factory = assert(loadfile(bundle .. "src" .. sep .. "emerald_field.lua"))()
+local map_navigation_factory = assert(loadfile(bundle .. "src" .. sep .. "map_navigation.lua"))()
+local pathfind_voice_factory = assert(loadfile(bundle .. "src" .. sep .. "pathfind_voice.lua"))()
+local hotkeys_factory = assert(loadfile(bundle .. "src" .. sep .. "hotkeys.lua"))()
+local input_keys = assert(loadfile(bundle .. "src" .. sep .. "input_keys.lua"))()
 
 local opts = rawget(_G, "POKEMON_ACCESS_NATIVE_OPTS")
 if type(opts) ~= "table" then
@@ -33,7 +38,7 @@ if type(opts) ~= "table" then
 				whirlpool = false,
 				cut = false,
 			},
-			start_key = "P",
+			start_key = "F6",
 			status_key = "O",
 			stuck_threshold = 20,
 			max_replans = 4,
@@ -80,7 +85,32 @@ local auto_walk = auto_walk_factory({
 	movement = movement_rules,
 	opts = opts.autowalk or {},
 })
-socket_voice.output(auto_walk.describe_hotkeys())
+local field = emerald_field_factory({
+	env = env,
+	message = rawget(_G, "message"),
+})
+local map_nav = map_navigation_factory({
+	voice = socket_voice,
+	field = field,
+	message = rawget(_G, "message"),
+})
+local pathfind = pathfind_voice_factory({
+	voice = socket_voice,
+	field = field,
+	map_nav = map_nav,
+	message = rawget(_G, "message"),
+	plan_steps = function(px, py, dx, dy)
+		return auto_walk.plan_route(px, py, dx, dy)
+	end,
+})
+local hotkeys = hotkeys_factory({
+	voice = socket_voice,
+	input_keys = input_keys,
+	map_nav = map_nav,
+	pathfind = pathfind,
+	auto_walk = auto_walk,
+})
+socket_voice.output(hotkeys.describe())
 socket_voice.output(movement_rules.describe())
 
 if rawget(_G, "POKEMON_ACCESS_TEST_LOAD") then
@@ -89,6 +119,7 @@ if rawget(_G, "POKEMON_ACCESS_TEST_LOAD") then
 end
 
 while true do
+	hotkeys.tick()
 	auto_walk.tick()
 	emu.frameadvance()
 end

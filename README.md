@@ -21,11 +21,26 @@
 
 **调试语音：** `POKEMON_ACCESS_VOICE_DEBUG = true`
 
+## 热键（native · 绿宝石）
+
+| 键 | 功能 |
+|----|------|
+| M | 当前地图名 |
+| J / K / L | 地图列表 上一项 / 当前 / 下一项 |
+| Shift+J / Shift+L | 切换列表筛选 |
+| P | 播报到当前项的路径（方向序列） |
+| Shift+P | 寻路秘传模式切换（播报） |
+| T | 文本朗读（**待移植**） |
+| **F6** | 自动行走 启动/取消（原 M3 用 P，已与上游 P 错开） |
+| O | 自动行走状态 |
+
+详见 [docs/hotkeys-and-features.md](docs/hotkeys-and-features.md)、[docs/m3-autowalk.md](docs/m3-autowalk.md)。
+
 ## 自动行走（native）
 
-- `P` 启动/取消，`O` 状态，`ESC` 停止
+- 默认 **`F6`** 启动/取消，`O` 状态，`ESC` 停止
 - 目标：`POKEMON_ACCESS_NATIVE_OPTS.autowalk.target` 或 `POKEMON_ACCESS_AUTO_WALK_TARGET=x,y`
-- BFS 网格规划 + `joypad.set`；战斗/菜单/对话**暂停**后可自动继续；ESC/方向键/P 取消
+- BFS 网格规划 + `joypad.set`；战斗/菜单/对话**暂停**后可自动继续；ESC/方向键停止
 
 示例：
 
@@ -37,7 +52,7 @@ POKEMON_ACCESS_NATIVE_OPTS = {
   autowalk = {
     target = { x = 10, y = 8 },
     capabilities = { surf = true },
-    start_key = "P",
+    start_key = "F6",
     status_key = "O",
   },
 }
@@ -85,6 +100,7 @@ python tools\profile_init.py --sha1 <40位小写hex> --game emerald --kind modde
 - [docs/architecture.md](docs/architecture.md)
 - [docs/bizhawk-host-api.md](docs/bizhawk-host-api.md)
 - [docs/development-rules.md](docs/development-rules.md)
+- [docs/hotkeys-and-features.md](docs/hotkeys-and-features.md) — 功能与热键（含上游 M/J/K/L/T/P）
 - [docs/m3-autowalk.md](docs/m3-autowalk.md) — M3 自动行走与回归清单
 - [docs/rom-config-compatibility.md](docs/rom-config-compatibility.md)
 - [docs/rom-reference-sources.md](docs/rom-reference-sources.md)

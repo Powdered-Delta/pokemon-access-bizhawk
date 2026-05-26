@@ -644,7 +644,7 @@ return function(deps)
 
 	function M.describe_hotkeys()
 		return string.format(
-			"自动行走热键：%s 启动或取消，%s 播报状态，ESC 强制停止；战斗/菜单/对话会暂停，场景恢复后自动继续（若已启用 resume_after_scene）。",
+			"自动行走：%s 启动或取消，%s 播报状态，ESC 或方向键停止；战斗/菜单/对话会暂停并可自动继续。地图热键见启动播报（M/J/K/L/P）。",
 			cfg.start_key,
 			cfg.status_key
 		)
@@ -652,6 +652,22 @@ return function(deps)
 
 	function M.get_phase()
 		return state.phase
+	end
+
+	--- Plan grid steps without starting walk (for upstream P / pathfind voice).
+	function M.plan_route(start_x, start_y, dest_x, dest_y)
+		if type(start_x) ~= "number" or type(start_y) ~= "number" then
+			return nil, "invalid start"
+		end
+		if type(dest_x) ~= "number" or type(dest_y) ~= "number" then
+			return nil, "invalid dest"
+		end
+		local tx, ty = state.target_x, state.target_y
+		state.target_x = math.floor(dest_x)
+		state.target_y = math.floor(dest_y)
+		local steps, err = plan_steps(math.floor(start_x), math.floor(start_y), state.target_x, state.target_y)
+		state.target_x, state.target_y = tx, ty
+		return steps, err
 	end
 
 	return M

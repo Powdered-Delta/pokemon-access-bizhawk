@@ -27,7 +27,7 @@ POKEMON_ACCESS_NATIVE_OPTS = {
   data = "en",
   autowalk = {
     target = { x = 10, y = 8 },
-    start_key = "P",
+    start_key = "F6",
     status_key = "O",
     stuck_threshold = 20,
     max_replans = 4,
