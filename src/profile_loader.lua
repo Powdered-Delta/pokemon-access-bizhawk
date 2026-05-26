@@ -197,6 +197,12 @@ function M.load(opts, fallback_data_root)
 	end
 
 	local pack_opts = build_pack_opts(profile, opts, fallback_data_root)
+	if type(pack_opts.data) == "string" and pack_opts.data ~= "" then
+		local msg = rawget(_G, "message")
+		if type(msg) == "table" and type(msg.set_strings) == "function" then
+			msg.set_strings(pack_opts.data)
+		end
+	end
 	local rom_pack = assert(loadfile(bundle .. "src" .. sep .. "rom_pack_loader.lua"))()
 	local ok, env, err = rom_pack.load(pack_opts.data_root, pack_opts)
 	if not ok then

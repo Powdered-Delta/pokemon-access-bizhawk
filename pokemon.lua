@@ -106,7 +106,20 @@ end
 
 _G.POKEMON_ACCESS_BUNDLE_ROOT = this_dir
 local data_root = assert(loadfile(this_dir .. "src" .. sep .. "data_root.lua"))()
+if type(data_root) ~= "string" or data_root == "" then
+	error("pokemon-access-bizhawk: data_root must be a non-empty string, got " .. type(data_root))
+end
 _G.POKEMON_ACCESS_DATA_ROOT = data_root
+
+package.path = data_root .. "?.lua;" .. package.path
+
+local message_lang = "en"
+if type(POKEMON_ACCESS_NATIVE_OPTS) == "table" and type(POKEMON_ACCESS_NATIVE_OPTS.data) == "string" then
+	message_lang = POKEMON_ACCESS_NATIVE_OPTS.data
+end
+local message_mod = require("message")
+message_mod.set_strings(message_lang)
+_G.message = message_mod
 
 -- Legacy module name "tolk" → socket speech (EmeraldAccess-style bytes, not Tolk DLL).
 local socket_voice = assert(loadfile(this_dir .. "src" .. sep .. "socket_voice.lua"))()
@@ -116,8 +129,6 @@ package.preload["tolk"] = function()
 		silence = socket_voice.silence,
 	}
 end
-
-package.path = data_root .. "?.lua;" .. package.path
 
 local compat = loadfile(this_dir .. "compat_bizhawk.lua")
 if compat then
