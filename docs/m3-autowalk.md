@@ -10,7 +10,7 @@
 | 状态机 | `idle` → `walking` ↔ `paused` → `idle` |
 | 场景暂停 | 战斗、非大地图回调、对话/部分窗口（`can_auto_walk`）时释放摇杆并播报 |
 | 自动继续 | `resume_after_scene` 为 true 时，场景恢复后重规划并继续 |
-| 中断 | `P` 取消、`ESC` 或方向键接管时停止 |
+| 中断 | `F6` 取消、`ESC` 或方向键接管时停止 |
 | 卡住 | 连续 N 帧未移动则重规划，超过 `max_replans` 则失败停止 |
 | 换图 | 默认 `allow_map_change=false` 时切图即停止 |
 
