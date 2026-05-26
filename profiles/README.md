@@ -18,7 +18,7 @@ profiles/
 
 Point the engine at another tree:
 
-`POKEMON_ACCESS_ROM_PROFILES_PATH = [[D:\repos\pokemon-access-profiles]]`
+`POKEMON_ACCESS_ROM_PROFILES_PATH = [[C:\path\to\pokemon-access-profiles]]`
 
 Same directory layout as above.
 

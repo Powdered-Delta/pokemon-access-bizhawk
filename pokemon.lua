@@ -97,7 +97,7 @@ if this_dir == "" then
 	error(
 		"pokemon-access-bizhawk: cannot locate this folder (no file path in debug info, cwd probe failed).\n"
 			.. "Fix: use File → Open Script and pick pokemon-access-bizhawk/pokemon.lua from disk; OR set before running:\n"
-			.. "  POKEMON_ACCESS_BIZHAWK_ROOT = [[D:\\WorkSpace\\Dev\\pokemon-access\\pokemon-access-bizhawk]]"
+			.. "  POKEMON_ACCESS_BIZHAWK_ROOT = [[C:\\path\\to\\pokemon-access-bizhawk]]"
 	)
 end
 if this_dir:sub(-1) ~= "/" and this_dir:sub(-1) ~= "\\" then

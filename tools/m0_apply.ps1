@@ -1,8 +1,15 @@
 # M0 apply: move temp/trash per manifest (non-destructive: Move-Item only)
 param(
-    [string]$WorkspaceRoot = "D:\WorkSpace\Dev\pokemon-access",
-    [string]$ManifestPath = "D:\WorkSpace\Dev\pokemon-access\pokemon-access-bizhawk\temp\manifest.json"
+    [string]$WorkspaceRoot = "",
+    [string]$ManifestPath = ""
 )
+
+if (-not $WorkspaceRoot) {
+    $WorkspaceRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+}
+if (-not $ManifestPath) {
+    $ManifestPath = Join-Path $PSScriptRoot "..\temp\manifest.json"
+}
 
 $ErrorActionPreference = "Stop"
 $bizhawk = Join-Path $WorkspaceRoot "pokemon-access-bizhawk"

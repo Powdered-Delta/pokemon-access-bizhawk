@@ -18,14 +18,9 @@
 
 - 使用 BizHawk `input.get()`；键名归一化在 `src/` 各模块内处理（见后续 `src/input.lua`）。
 
-## 本地 BizHawk 参考（工作区）
+## 可选：BizHawk 源码对照
 
-开发与排错时可直接查源码，**不要**把 BizHawk 仓库编进本 bundle 运行时依赖。
-
-| 路径 | 内容 |
-|------|------|
-| `../BizHawk/` | [TASEmulators/BizHawk](https://github.com/TASEmulators/BizHawk) 源码（与 2.11 接近） |
-| `../BizHawk-2.11-win-x64/` | 你本机 **2.11 发行版**（`EmuHawk.exe`、自带 `Lua/` 示例脚本） |
+开发与排错时可克隆 [TASEmulators/BizHawk](https://github.com/TASEmulators/BizHawk) 放在任意路径，**不要**编进本 bundle 运行时依赖。发行版目录通过 `BIZHAWK_HOME` 配置（见根目录 README）。
 
 ### 常用源码入口（Lua / GBA）
 
@@ -51,7 +46,7 @@ BizHawk 默认（见 `BizHawk/src/BizHawk.Client.Common/config/Binding.cs`）：
 
 本仓库自动行走默认 **G**，避免占用 F6（读档槽 6）。
 
-发行版自带脚本示例：`BizHawk-2.11-win-x64/Lua/GBA/`、`Input_Display.lua`（鼠标/键位显示）。
+发行版自带脚本示例：`Lua/GBA/`、`Input_Display.lua`（在 `BIZHAWK_HOME` 下）。
 
 ## 历史文档
 

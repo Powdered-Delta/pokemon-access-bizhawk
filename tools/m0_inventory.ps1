@@ -1,8 +1,15 @@
 # M0 workspace inventory (read-only scan). Output: temp/manifest.json
 param(
-    [string]$WorkspaceRoot = "D:\WorkSpace\Dev\pokemon-access",
-    [string]$OutPath = "D:\WorkSpace\Dev\pokemon-access\pokemon-access-bizhawk\temp\manifest.json"
+    [string]$WorkspaceRoot = "",
+    [string]$OutPath = ""
 )
+
+if (-not $WorkspaceRoot) {
+    $WorkspaceRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+}
+if (-not $OutPath) {
+    $OutPath = Join-Path $PSScriptRoot "..\temp\manifest.json"
+}
 
 $ErrorActionPreference = "Stop"
 $bizhawk = Join-Path $WorkspaceRoot "pokemon-access-bizhawk"
