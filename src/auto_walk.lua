@@ -654,6 +654,28 @@ return function(deps)
 		return state.phase
 	end
 
+	--- Set walk target from map list selection (Shift+K). Does not start walking.
+	function M.set_target(x, y, label)
+		if type(x) ~= "number" or type(y) ~= "number" then
+			voice.output("无法设定目标：坐标无效。")
+			return false
+		end
+		x, y = math.floor(x), math.floor(y)
+		opts.target = { x = x, y = y }
+		rawset(_G, "POKEMON_ACCESS_AUTO_WALK_TARGET", string.format("%d,%d", x, y))
+		local msg = string.format("已设自动行走目标 %d %d。", x, y)
+		if type(label) == "string" and label ~= "" then
+			msg = msg .. " " .. label
+		end
+		voice.output(msg)
+		console.writeline("[native:auto-walk] target set: " .. x .. "," .. y)
+		return true
+	end
+
+	function M.get_target_coords()
+		return get_target()
+	end
+
 	--- Plan grid steps without starting walk (for upstream P / pathfind voice).
 	function M.plan_route(start_x, start_y, dest_x, dest_y)
 		if type(start_x) ~= "number" or type(start_y) ~= "number" then

@@ -17,9 +17,18 @@
 实现：[`src/auto_walk.lua`](../src/auto_walk.lua)  
 ROM 侧：[`data/game/common/rse.lua`](../data/game/common/rse.lua) 中 `can_auto_walk()`。
 
+## 从地图列表设目标（推荐）
+
+1. **J / L** 切换到目标（传送点、路牌、NPC 等）。  
+2. **K** 确认当前项（可选，听名称与方向）。  
+3. **Shift+K** — 把当前项坐标设为自动行走目标（会播报「已设自动行走目标 …」）。  
+4. **F6** — 开始自动行走。
+
+无坐标的项（部分地图连接）不能设为行走目标。
+
 ## 配置
 
-在启动前设置（任选其一）：
+也可在启动前手写目标（任选其一）：
 
 ```lua
 POKEMON_ACCESS_NATIVE_OPTS = {

@@ -151,5 +151,9 @@ return function(deps)
 		return info.objects[state.current_item]
 	end
 
+	function M.on_map()
+		return field.on_map()
+	end
+
 	return M
 end
