@@ -63,7 +63,9 @@ return function(deps)
 		end
 		for _, bind in ipairs(bindings) do
 			if input_keys.edge_combo(pressed, last_pressed, bind.combo) then
-				voice.silence and voice.silence()
+				if type(voice.silence) == "function" then
+					voice.silence()
+				end
 				bind.fn()
 				break
 			end
