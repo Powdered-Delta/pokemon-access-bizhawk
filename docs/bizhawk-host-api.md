@@ -18,6 +18,30 @@
 
 - 使用 BizHawk `input.get()`；键名归一化在 `src/` 各模块内处理（见后续 `src/input.lua`）。
 
+## 本地 BizHawk 参考（工作区）
+
+开发与排错时可直接查源码，**不要**把 BizHawk 仓库编进本 bundle 运行时依赖。
+
+| 路径 | 内容 |
+|------|------|
+| `../BizHawk/` | [TASEmulators/BizHawk](https://github.com/TASEmulators/BizHawk) 源码（与 2.11 接近） |
+| `../BizHawk-2.11-win-x64/` | 你本机 **2.11 发行版**（`EmuHawk.exe`、自带 `Lua/` 示例脚本） |
+
+### 常用源码入口（Lua / GBA）
+
+| 主题 | 相对 `BizHawk/` 的路径 |
+|------|-------------------------|
+| `input.get` 键名、示例 | `Assets/Lua/_docs_luacats/input.d.lua`、`src/BizHawk.Client.Common/lua/CommonLibs/InputLuaLibrary.cs` |
+| `joypad.set` 重载 | `src/BizHawk.Client.Common/lua/CommonLibs/JoypadLuaLibrary.cs` |
+| `comm.socketServerSendBytes` | `src/BizHawk.Client.Common/lua/CommonLibs/CommLuaLibrary.cs`、`Assets/Lua/_docs_luacats/comm.d.lua` |
+| 内存域 / `read_u16_le` | `src/BizHawk.Client.Common/lua/CommonLibs/MemoryLuaLibrary.cs` |
+| `gameinfo.getromhash` | `src/BizHawk.Client.Common/lua/CommonLibs/GameInfoLuaLibrary.cs` |
+| GBA 核心（非 Lua） | `src/BizHawk.Emulation.Cores/Consoles/Nintendo/GBA/` 等 |
+
+说明：`input.get()` 返回的键名多为 **首字母大写**（如 `"Shift"`、`"K"`），本仓库 `src/input_keys.lua` 会转成小写再匹配。
+
+发行版自带脚本示例：`BizHawk-2.11-win-x64/Lua/GBA/`、`Input_Display.lua`（鼠标/键位显示）。
+
 ## 历史文档
 
 VBA-rr 对照表已移至 `_trash/docs/bizhawk-vba-api-map.md`（仅作考古参考，不再维护）。
